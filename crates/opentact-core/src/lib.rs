@@ -12,6 +12,7 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
+pub mod ble;
 pub mod codec;
 pub mod frame;
 pub mod quantize;
@@ -98,6 +99,14 @@ pub const CAP_THERMAL: u16 = 0x0004;
 /// Capability bitmask flag: Timeline palette (`0x03`) and events (`0x04`) are present (`v0.3`).
 pub const CAP_TIMELINE: u16 = 0x0008;
 
+pub use ble::{
+    is_seq_newer, ActuatorType, BleDeviceCaps, BleTouchPacket, BLE_CHAR_DEVICE_CAPS_UUID,
+    BLE_CHAR_DEVICE_CAPS_UUID_BYTES, BLE_CHAR_MATERIAL_LOAD_UUID,
+    BLE_CHAR_MATERIAL_LOAD_UUID_BYTES, BLE_CHAR_TOUCH_CONTROL_UUID,
+    BLE_CHAR_TOUCH_CONTROL_UUID_BYTES, BLE_DEVICE_CAPS_SIZE, BLE_SERVICE_UUID,
+    BLE_SERVICE_UUID_BYTES, BLE_TOUCH_FLAG_ACTIVE, BLE_TOUCH_FLAG_SELECT_LOAD_SLOT,
+    BLE_TOUCH_FLAG_TRIGGER_IMPACT, BLE_TOUCH_PACKET_SIZE,
+};
 pub use codec::{decode, decode_header, encode, ChunkIter, RawChunk};
 pub use frame::{
     crc16_ccitt_false, encode_frame, FrameDecoder, FrameView, FRAME_CRC_SIZE, FRAME_HEADER_SIZE,

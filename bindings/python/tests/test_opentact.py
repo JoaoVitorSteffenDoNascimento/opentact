@@ -23,7 +23,7 @@ def _write_pcm16_wav(path: Path, samples: list[float], sample_rate_hz: int = 441
 
 
 def test_compile_decode_and_encode_round_trip() -> None:
-    assert opentact.__version__ == "0.6.0"
+    assert opentact.__version__ == "0.7.0"
     preset_json = (REPO_ROOT / "presets" / "coarse_sandpaper.tact.json").read_text(
         encoding="utf-8"
     )

@@ -39,6 +39,8 @@ jobs:
         run: cargo test -p opentact-ffi
       - name: Build and execute bare-metal C99 firmware example
         run: make -C examples/c_embedded run
+      - name: Build and run ESP32 BLE GATT LRA host simulator
+        run: make -C examples/esp32_ble_lra test
 
   wasm-runtime:
     name: WebAssembly Runtime & Embedded Preview
@@ -78,6 +80,12 @@ jobs:
         run: cargo test --workspace
       - name: Enforce zero clippy warnings across workspace
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Verify crates.io package manifests
+        run: |
+          cargo package --list -p opentact-core
+          cargo package --list -p opentact-synth
+          cargo package --list -p opentact-capture
+          cargo package --list -p opentact-cli
 
   python-and-blender:
     name: Python Bindings (PyO3/Maturin) & Blender Add-on

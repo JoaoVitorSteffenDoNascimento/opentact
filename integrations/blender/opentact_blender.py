@@ -16,7 +16,7 @@ from typing import Any
 bl_info = {
     "name": "OpenTact Tactile Materials (.tact)",
     "author": "OpenTact Contributors",
-    "version": (0, 6, 0),
+    "version": (0, 7, 0),
     "blender": (4, 0, 0),
     "location": "Properties > Material > OpenTact Tactile Material",
     "description": "Attach physics-based OpenTact (.tact) tactile parameters and export EXT_opentact_material in glTF 2.0",

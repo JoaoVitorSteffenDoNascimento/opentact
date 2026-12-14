@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-14
+
+### Added
+- **Official BLE GATT Profile (`opentact-core::ble`, `opentact-ffi`, `include/opentact.h`, `docs/SPEC.md` Section 17):** Standardized 128-bit UUIDs (`54414354-0001..0004-4000-8000-4f50454e5441`), 8-byte `BleTouchPacket` (including `SELECT_LOAD_SLOT` bit `0x04`, RFC 1982 circular `seq` arithmetic, and write-0/ignore-on-decode reserved bytes), and 8-byte `BleDeviceCaps` (`LRA`, `VCM`, `ERM`, `Piezo`, `Ultrasonic`, `Thermal`).
+- **ESP32 BLE GATT + I2S LRA Reference Firmware (`examples/esp32_ble_lra/`):** Added zero-`malloc` Arduino/ESP32 firmware (`opentact_ble_lra.ino`) and portable strict-C99 host simulator (`host_sim.c`, `Makefile`).
+- **Interactive 3D / Multi-Material glTF + WASM Playground (`scripts/build_pages.sh`):** Added `assets/desk_scene.gltf` with 4 `EXT_opentact_material` surfaces (`oak_wood`, `mechanical_switch`, `polished_aluminum`, `soft_rubber`) rendered on a perspective HTML5 canvas backed directly by the `~23 KB` embedded `opentact_wasm.wasm` runtime, working seamlessly under both `file://` and GitHub Pages.
+- **Automated Multiplatform Release & Packaging Readiness (`.github/workflows/release.yml`, `docs/PUBLISHING.md`):** Added tag-triggered release builds for CLI binaries + SHA-256 (`linux`, `macos-arm64`, `windows`), installable Blender 4.x add-on `.zip`, and `abi3-py39` Python wheels (`PyO3/maturin-action`), plus `cargo package --list` CI checks and explicit internal dependency versions (`0.7.0`).
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
@@ -60,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CLI & Calibrated Presets (`crates/opentact-cli` / `presets/`):** Added `compile`, `decode`, and `inspect` commands alongside 6 calibrated presets (`coarse_sandpaper`, `polished_aluminum`, `oak_wood`, `soft_rubber`, `mechanical_switch`, `denim_fabric`).
 - **Protocol Specification (RFC v0.1):** Initial byte-by-byte binary layout in `docs/SPEC.md`.
 
+[0.7.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.7.0
 [0.6.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.6.0
 [0.5.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.5.0
 [0.4.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.4.0

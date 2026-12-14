@@ -1,12 +1,12 @@
-# OpenTact Binary Protocol Specification (RFC v0.6)
+# OpenTact Binary Protocol Specification (RFC v0.7)
 
 - **Format Name:** OpenTact
 - **File Extension:** `.tact`
 - **MIME Type (Provisional):** `application/vnd.opentact`
-- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / Wire Framing & Capture Pipeline v0.6
+- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / BLE GATT Profile & Capture v0.7
 - **Byte Order:** Big-Endian (Network Byte Order)
 - **License:** [CC-BY-4.0](LICENSE-SPEC.md)
-- **Status:** Draft Standard (v0.6)
+- **Status:** Draft Standard (v0.7)
 
 ---
 
@@ -381,6 +381,48 @@ Decoders (`FrameDecoder`) process bytes one at a time without heap allocation, r
    - Short-time RMS envelopes (`5 ms` window, `2.5 ms` hop) isolate the initial impact window (`damping`, `transient_impact`, `stiffness`) from the steady sliding window (`roughness`, `grain_density`, `friction`), evaluated across a `79`-bin Hann-windowed Goertzel bank (`10..=400 Hz` at `5 Hz` spacing).
 4. **Closed-Loop Coordinate-Descent Refinement:**
    - Initial analytical estimates are refined via bounded coordinate descent against `opentact_synth::TactileSynth::render_gesture`, minimizing normalized spectral L1 distance and gesture envelope mismatch and reporting `dominant_freq_hz`, `spectral_error`, `envelope_error`, and `fit_score`.
+
+---
+
+## 17. Official OpenTact BLE GATT Profile & Real-Time Control (v0.7)
+
+OpenTact standardizes a low-latency Bluetooth Low Energy GATT service (`crates/opentact-core/src/ble.rs`) that delivers single-packet `<= 20 B` materials (`BLE 4.0 ATT MTU`) alongside compact `8 B` real-time interaction packets without introducing a 4th characteristic.
+
+### 17.1 Standardized 128-Bit UUIDs
+
+All OpenTact GATT UUIDs share the dedicated base `54414354-xxxx-4000-8000-4f50454e5441` (`"TACT"` prefix + `"OPENTA"` ASCII suffix):
+
+| Entity | 128-Bit UUID | Properties | Payload |
+| :--- | :--- | :--- | :--- |
+| **OpenTact Service** | `54414354-0001-4000-8000-4f50454e5441` | Primary Service | — |
+| **Material Load** | `54414354-0002-4000-8000-4f50454e5441` | Write / Write Without Response | `16–20 B` `.tact` v0.1 |
+| **Touch Control** | `54414354-0003-4000-8000-4f50454e5441` | Write Without Response | `8 B` `BleTouchPacket` |
+| **Device Capabilities** | `54414354-0004-4000-8000-4f50454e5441` | Read | `8 B` `BleDeviceCaps` |
+
+### 17.2 `Touch Control` Packet (`8 bytes`, Big-Endian)
+
+| Offset | Size | Field | Encoding & Semantics |
+| :---: | :---: | :--- | :--- |
+| `0` | `1 B` | `material_id` | Target RAM material slot (`0..=255`). |
+| `1` | `1 B` | `velocity_q` | Sliding velocity (`0.0..=2.0 m/s`, Section 8 quantization). |
+| `2` | `1 B` | `normal_force_q` | Normal force (`0.0..=10.0 N`, Section 8 quantization). |
+| `3` | `1 B` | `flags` | Bit 0 (`0x01`): `ACTIVE`; Bit 1 (`0x02`): `TRIGGER_IMPACT`; Bit 2 (`0x04`): `SELECT_LOAD_SLOT`; Bits 3..7: `0`. |
+| `4..6` | `2 B` | `seq` (`u16` BE) | Monotonic sequence number evaluated with RFC 1982 circular arithmetic: `(new_seq.wrapping_sub(last_seq) as i16) > 0`. |
+| `6..8` | `2 B` | `reserved` | **Write `0x0000`, ignore on decode** for forward compatibility. |
+
+- **Slot Selection (`SELECT_LOAD_SLOT`, Bit 2):** Because single-material `.tact` packets (`<= 20 B`) omit a `material_id` field, hosts targeting a slot other than the default (`0`) send a `Touch Control` packet with `SELECT_LOAD_SLOT` (`0x04`) and the target `material_id` prior to writing the `.tact` payload to `Material Load`.
+
+### 17.3 `Device Capabilities` Characteristic (`8 bytes`, Big-Endian)
+
+| Offset | Size | Field | Encoding & Semantics |
+| :---: | :---: | :--- | :--- |
+| `0..2` | `2 B` | `capability_bitmask` (`u16` BE) | Supported OpenTact capability bits (`CAP_*`). |
+| `2..4` | `2 B` | `sample_rate_hz` (`u16` BE) | Native actuator/DSP sample rate in Hertz (e.g., `8000`). |
+| `4` | `1 B` | `actuator_type` | `0x01` LRA, `0x02` VCM, `0x03` ERM, `0x04` Piezo, `0x05` Ultrasonic, `0x06` Thermal. |
+| `5` | `1 B` | `max_material_slots` | Number of simultaneous material slots retained in RAM (e.g., `4`). |
+| `6` | `1 B` | `fw_major` | Firmware major version byte. |
+| `7` | `1 B` | `fw_minor` | Firmware minor version byte. |
+
 
 
 

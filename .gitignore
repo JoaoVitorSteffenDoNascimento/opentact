@@ -9,6 +9,7 @@
 *.dll
 *.tact
 examples/c_embedded/opentact_c_embedded
+examples/esp32_ble_lra/opentact_ble_host_sim
 __pycache__/
 *.py[cod]
 *.egg-info/

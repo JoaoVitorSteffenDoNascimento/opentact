@@ -48,6 +48,46 @@ extern "C" {
 /** Wire frame flag: link-layer acknowledgment (0-byte payload). */
 #define TACT_MSG_ACK 0x80u
 
+/** Official OpenTact BLE GATT Primary Service UUID (`54414354-0001-4000-8000-4f50454e5441`). */
+#define OPENTACT_BLE_SERVICE_UUID "54414354-0001-4000-8000-4f50454e5441"
+
+/** BLE GATT Characteristic UUID for single-material `.tact` payloads (`16-20 B`). */
+#define OPENTACT_BLE_CHAR_MATERIAL_LOAD_UUID "54414354-0002-4000-8000-4f50454e5441"
+
+/** BLE GATT Characteristic UUID for low-latency 8-byte `Touch Control` streaming. */
+#define OPENTACT_BLE_CHAR_TOUCH_CONTROL_UUID "54414354-0003-4000-8000-4f50454e5441"
+
+/** BLE GATT Characteristic UUID for reading 8-byte static `Device Capabilities`. */
+#define OPENTACT_BLE_CHAR_DEVICE_CAPS_UUID "54414354-0004-4000-8000-4f50454e5441"
+
+/** Encoded wire size in bytes of `TactBleTouchPacket`. */
+#define TACT_BLE_TOUCH_PACKET_SIZE 8u
+
+/** Encoded wire size in bytes of `TactBleDeviceCaps`. */
+#define TACT_BLE_DEVICE_CAPS_SIZE 8u
+
+/** Touch Control flag bit 0: surface contact active. */
+#define TACT_BLE_TOUCH_FLAG_ACTIVE 0x01u
+
+/** Touch Control flag bit 1: rising edge triggers transient impact. */
+#define TACT_BLE_TOUCH_FLAG_TRIGGER_IMPACT 0x02u
+
+/** Touch Control flag bit 2: selects `material_id` slot for the next `Material Load` write. */
+#define TACT_BLE_TOUCH_FLAG_SELECT_LOAD_SLOT 0x04u
+
+/** Actuator type ID: Linear Resonant Actuator (LRA). */
+#define TACT_ACTUATOR_LRA 0x01u
+/** Actuator type ID: Voice Coil Motor (VCM). */
+#define TACT_ACTUATOR_VCM 0x02u
+/** Actuator type ID: Eccentric Rotating Mass (ERM). */
+#define TACT_ACTUATOR_ERM 0x03u
+/** Actuator type ID: Piezoelectric transducer. */
+#define TACT_ACTUATOR_PIEZO 0x04u
+/** Actuator type ID: Ultrasonic phased array. */
+#define TACT_ACTUATOR_ULTRASONIC 0x05u
+/** Actuator type ID: Peltier/resistive thermal element. */
+#define TACT_ACTUATOR_THERMAL 0x06u
+
 /**
  * Status codes returned by OpenTact C API functions.
  */
@@ -370,6 +410,88 @@ int32_t opentact_frame_decoder_push_byte(
     uint8_t *out_flags,
     const uint8_t **out_payload_ptr,
     size_t *out_payload_len
+);
+
+/**
+ * Compact 8-byte BLE GATT `Touch Control` streaming packet.
+ */
+typedef struct TactBleTouchPacket {
+    /** Material slot index (`0..=255`). */
+    uint8_t material_id;
+    /** Control bitmask (`TACT_BLE_TOUCH_FLAG_*`). */
+    uint8_t flags;
+    /** Monotonic 16-bit sequence counter evaluated per RFC 1982 circular arithmetic. */
+    uint16_t seq;
+    /** Lateral sliding speed in `0.0 ..= 2.0 m/s`. */
+    float slide_velocity_m_s;
+    /** Normal contact force in `0.0 ..= 10.0 N`. */
+    float normal_force_n;
+} TactBleTouchPacket;
+
+/**
+ * Static 8-byte BLE GATT `Device Capabilities` record.
+ */
+typedef struct TactBleDeviceCaps {
+    /** Supported OpenTact capability bitmask. */
+    uint16_t capability_bitmask;
+    /** Native DSP/actuator sample rate in Hertz (e.g., 8000). */
+    uint16_t sample_rate_hz;
+    /** Primary actuator class (`TACT_ACTUATOR_*`). */
+    uint8_t actuator_type;
+    /** Maximum simultaneous material slots in RAM. */
+    uint8_t max_material_slots;
+    /** Firmware major version. */
+    uint8_t fw_major;
+    /** Firmware minor version. */
+    uint8_t fw_minor;
+} TactBleDeviceCaps;
+
+/**
+ * Encodes `pkt` into an 8-byte big-endian BLE GATT `Touch Control` packet.
+ */
+int32_t opentact_ble_encode_touch(
+    const TactBleTouchPacket *pkt,
+    uint8_t *out_buf,
+    size_t out_cap,
+    size_t *out_written
+);
+
+/**
+ * Decodes an 8-byte big-endian BLE GATT `Touch Control` packet (ignoring reserved bytes [6..8]).
+ */
+int32_t opentact_ble_decode_touch(
+    const uint8_t *data,
+    size_t data_len,
+    TactBleTouchPacket *out_pkt
+);
+
+/**
+ * Encodes `caps` into an 8-byte big-endian BLE GATT `Device Capabilities` record.
+ */
+int32_t opentact_ble_encode_device_caps(
+    const TactBleDeviceCaps *caps,
+    uint8_t *out_buf,
+    size_t out_cap,
+    size_t *out_written
+);
+
+/**
+ * Decodes an 8-byte big-endian BLE GATT `Device Capabilities` record.
+ */
+int32_t opentact_ble_decode_device_caps(
+    const uint8_t *data,
+    size_t data_len,
+    TactBleDeviceCaps *out_caps
+);
+
+/**
+ * Evaluates whether `new_seq` is strictly newer than `last_seq` using RFC 1982 circular arithmetic.
+ *
+ * @return `1` if newer, `0` otherwise.
+ */
+int32_t opentact_ble_seq_is_newer(
+    uint16_t new_seq,
+    uint16_t last_seq
 );
 
 #ifdef __cplusplus

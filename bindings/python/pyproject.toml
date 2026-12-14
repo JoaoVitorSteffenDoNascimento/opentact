@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "opentact"
-version = "0.6.0"
+version = "0.7.0"
 description = "Ultra-lightweight physics-based tactile material codec, DSP synthesizer, and WAV capture for Python/ML"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -1,6 +1,7 @@
 //! C ABI bindings for the OpenTact (`*.tact`) binary tactile protocol and real-time synthesizer.
 
 use opentact_core::{
+    ble::{is_seq_newer, ActuatorType, BleDeviceCaps, BleTouchPacket},
     decode, encode, encode_frame, FrameDecoder, Material, TactError, ThermalProperties,
     VERSION_BYTE,
 };
@@ -705,10 +706,204 @@ pub unsafe extern "C" fn opentact_frame_decoder_push_byte(
     }
 }
 
+/// C-compatible representation of a BLE GATT `Touch Control` packet (`8 bytes`).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TactBleTouchPacket {
+    /// Material slot index (`0..=255`).
+    pub material_id: u8,
+    /// Control flags (`TACT_BLE_TOUCH_FLAG_*`).
+    pub flags: u8,
+    /// Monotonic 16-bit sequence counter evaluated per RFC 1982.
+    pub seq: u16,
+    /// Lateral contact sliding velocity in `0.0 ..= 2.0 m/s`.
+    pub slide_velocity_m_s: f32,
+    /// Normal contact force in `0.0 ..= 10.0 N`.
+    pub normal_force_n: f32,
+}
+
+/// C-compatible representation of a BLE GATT `Device Capabilities` record (`8 bytes`).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TactBleDeviceCaps {
+    /// Supported OpenTact capability bitmask (`CAP_*`).
+    pub capability_bitmask: u16,
+    /// Native DSP / actuator sample rate in Hertz (e.g., `8000`).
+    pub sample_rate_hz: u16,
+    /// Physical actuator class (`TACT_ACTUATOR_*`).
+    pub actuator_type: u8,
+    /// Maximum material slots retained in RAM.
+    pub max_material_slots: u8,
+    /// Firmware major version.
+    pub fw_major: u8,
+    /// Firmware minor version.
+    pub fw_minor: u8,
+}
+
+/// Encodes `pkt` into an `8-byte` big-endian BLE GATT `Touch Control` payload.
+///
+/// # Safety
+///
+/// - `pkt` must point to a valid initialized `TactBleTouchPacket`.
+/// - `out_buf` must be valid for writes of `out_cap` bytes.
+/// - `out_written` must point to a valid `usize`.
+#[no_mangle]
+pub unsafe extern "C" fn opentact_ble_encode_touch(
+    pkt: *const TactBleTouchPacket,
+    out_buf: *mut u8,
+    out_cap: usize,
+    out_written: *mut usize,
+) -> i32 {
+    if pkt.is_null() || out_buf.is_null() || out_written.is_null() {
+        return TactStatus::NullPointer as i32;
+    }
+    // SAFETY: Non-null pointers validated above.
+    let c_pkt = unsafe { &*pkt };
+    let out_slice = unsafe { core::slice::from_raw_parts_mut(out_buf, out_cap) };
+    let rust_pkt = BleTouchPacket {
+        material_id: c_pkt.material_id,
+        slide_velocity_m_s: c_pkt.slide_velocity_m_s,
+        normal_force_n: c_pkt.normal_force_n,
+        flags: c_pkt.flags,
+        seq: c_pkt.seq,
+    };
+    match rust_pkt.encode(out_slice) {
+        Ok(n) => {
+            // SAFETY: `out_written` checked non-null.
+            unsafe {
+                *out_written = n;
+            }
+            TactStatus::Ok as i32
+        }
+        Err(e) => TactStatus::from(e) as i32,
+    }
+}
+
+/// Decodes an `8-byte` big-endian BLE GATT `Touch Control` payload into `out_pkt`.
+///
+/// # Safety
+///
+/// - `data` must be valid for reads of `data_len` bytes.
+/// - `out_pkt` must point to writable storage for `TactBleTouchPacket`.
+#[no_mangle]
+pub unsafe extern "C" fn opentact_ble_decode_touch(
+    data: *const u8,
+    data_len: usize,
+    out_pkt: *mut TactBleTouchPacket,
+) -> i32 {
+    if data.is_null() || out_pkt.is_null() {
+        return TactStatus::NullPointer as i32;
+    }
+    // SAFETY: Caller guarantees `data` is readable for `data_len` bytes.
+    let slice = unsafe { core::slice::from_raw_parts(data, data_len) };
+    match BleTouchPacket::decode(slice) {
+        Ok(p) => {
+            // SAFETY: `out_pkt` checked non-null.
+            unsafe {
+                *out_pkt = TactBleTouchPacket {
+                    material_id: p.material_id,
+                    flags: p.flags,
+                    seq: p.seq,
+                    slide_velocity_m_s: p.slide_velocity_m_s,
+                    normal_force_n: p.normal_force_n,
+                };
+            }
+            TactStatus::Ok as i32
+        }
+        Err(e) => TactStatus::from(e) as i32,
+    }
+}
+
+/// Encodes `caps` into an `8-byte` big-endian BLE GATT `Device Capabilities` payload.
+///
+/// # Safety
+///
+/// - `caps` must point to a valid initialized `TactBleDeviceCaps`.
+/// - `out_buf` must be valid for writes of `out_cap` bytes.
+/// - `out_written` must point to a valid `usize`.
+#[no_mangle]
+pub unsafe extern "C" fn opentact_ble_encode_device_caps(
+    caps: *const TactBleDeviceCaps,
+    out_buf: *mut u8,
+    out_cap: usize,
+    out_written: *mut usize,
+) -> i32 {
+    if caps.is_null() || out_buf.is_null() || out_written.is_null() {
+        return TactStatus::NullPointer as i32;
+    }
+    // SAFETY: Non-null pointers checked above.
+    let c_caps = unsafe { &*caps };
+    let Some(actuator) = ActuatorType::from_u8(c_caps.actuator_type) else {
+        return TactStatus::OutOfRange as i32;
+    };
+    let out_slice = unsafe { core::slice::from_raw_parts_mut(out_buf, out_cap) };
+    let rust_caps = BleDeviceCaps {
+        capability_bitmask: c_caps.capability_bitmask,
+        sample_rate_hz: c_caps.sample_rate_hz,
+        actuator_type: actuator,
+        max_material_slots: c_caps.max_material_slots,
+        fw_major: c_caps.fw_major,
+        fw_minor: c_caps.fw_minor,
+    };
+    match rust_caps.encode(out_slice) {
+        Ok(n) => {
+            // SAFETY: `out_written` checked non-null.
+            unsafe {
+                *out_written = n;
+            }
+            TactStatus::Ok as i32
+        }
+        Err(e) => TactStatus::from(e) as i32,
+    }
+}
+
+/// Decodes an `8-byte` big-endian BLE GATT `Device Capabilities` payload into `out_caps`.
+///
+/// # Safety
+///
+/// - `data` must be valid for reads of `data_len` bytes.
+/// - `out_caps` must point to writable storage for `TactBleDeviceCaps`.
+#[no_mangle]
+pub unsafe extern "C" fn opentact_ble_decode_device_caps(
+    data: *const u8,
+    data_len: usize,
+    out_caps: *mut TactBleDeviceCaps,
+) -> i32 {
+    if data.is_null() || out_caps.is_null() {
+        return TactStatus::NullPointer as i32;
+    }
+    // SAFETY: Caller guarantees `data` is readable for `data_len` bytes.
+    let slice = unsafe { core::slice::from_raw_parts(data, data_len) };
+    match BleDeviceCaps::decode(slice) {
+        Ok(c) => {
+            // SAFETY: `out_caps` checked non-null.
+            unsafe {
+                *out_caps = TactBleDeviceCaps {
+                    capability_bitmask: c.capability_bitmask,
+                    sample_rate_hz: c.sample_rate_hz,
+                    actuator_type: c.actuator_type as u8,
+                    max_material_slots: c.max_material_slots,
+                    fw_major: c.fw_major,
+                    fw_minor: c.fw_minor,
+                };
+            }
+            TactStatus::Ok as i32
+        }
+        Err(e) => TactStatus::from(e) as i32,
+    }
+}
+
+/// Returns `1` when `new_seq` is strictly newer than `last_seq` per RFC 1982 circular math, else `0`.
+#[no_mangle]
+pub extern "C" fn opentact_ble_seq_is_newer(new_seq: u16, last_seq: u16) -> i32 {
+    i32::from(is_seq_newer(new_seq, last_seq))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use opentact_core::{
+        ble::{BLE_DEVICE_CAPS_SIZE, BLE_TOUCH_PACKET_SIZE},
         quantize::{FREQ_MAX_ERROR_HZ, NORM_MAX_ERROR, TEMP_MAX_ERROR_C},
         MAX_MATERIAL_BYTES, MECHANICAL_ONLY_BYTES,
     };
@@ -1337,5 +1532,82 @@ mod tests {
                 TactStatus::FramePayloadTooLarge
             );
         }
+    }
+
+    #[test]
+    fn ffi_ble_touch_and_device_caps_round_trip() {
+        let touch_in = TactBleTouchPacket {
+            material_id: 1,
+            flags: 0x07, // ACTIVE | TRIGGER_IMPACT | SELECT_LOAD_SLOT
+            seq: 65535,
+            slide_velocity_m_s: 0.30,
+            normal_force_n: 1.80,
+        };
+        let mut touch_wire = [0u8; BLE_TOUCH_PACKET_SIZE];
+        let mut written = 0usize;
+        let mut touch_out = TactBleTouchPacket {
+            material_id: 0,
+            flags: 0,
+            seq: 0,
+            slide_velocity_m_s: 0.0,
+            normal_force_n: 0.0,
+        };
+
+        unsafe {
+            assert_eq!(
+                opentact_ble_encode_touch(
+                    &touch_in,
+                    touch_wire.as_mut_ptr(),
+                    touch_wire.len(),
+                    &mut written
+                ),
+                TactStatus::Ok as i32
+            );
+            assert_eq!(written, BLE_TOUCH_PACKET_SIZE);
+            assert_eq!(
+                opentact_ble_decode_touch(touch_wire.as_ptr(), written, &mut touch_out),
+                TactStatus::Ok as i32
+            );
+        }
+        assert_eq!(touch_out.material_id, 1);
+        assert_eq!(touch_out.flags, 0x07);
+        assert_eq!(touch_out.seq, 65535);
+        assert_eq!(opentact_ble_seq_is_newer(0, 65535), 1);
+        assert_eq!(opentact_ble_seq_is_newer(65535, 0), 0);
+
+        let caps_in = TactBleDeviceCaps {
+            capability_bitmask: 0x0007,
+            sample_rate_hz: 8000,
+            actuator_type: ActuatorType::Lra as u8,
+            max_material_slots: 4,
+            fw_major: 0,
+            fw_minor: 7,
+        };
+        let mut caps_wire = [0u8; BLE_DEVICE_CAPS_SIZE];
+        let mut caps_out = TactBleDeviceCaps {
+            capability_bitmask: 0,
+            sample_rate_hz: 0,
+            actuator_type: 0,
+            max_material_slots: 0,
+            fw_major: 0,
+            fw_minor: 0,
+        };
+        unsafe {
+            assert_eq!(
+                opentact_ble_encode_device_caps(
+                    &caps_in,
+                    caps_wire.as_mut_ptr(),
+                    caps_wire.len(),
+                    &mut written
+                ),
+                TactStatus::Ok as i32
+            );
+            assert_eq!(written, BLE_DEVICE_CAPS_SIZE);
+            assert_eq!(
+                opentact_ble_decode_device_caps(caps_wire.as_ptr(), written, &mut caps_out),
+                TactStatus::Ok as i32
+            );
+        }
+        assert_eq!(caps_out, caps_in);
     }
 }

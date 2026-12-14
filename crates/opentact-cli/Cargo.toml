@@ -16,8 +16,8 @@ name = "opentact"
 path = "src/main.rs"
 
 [dependencies]
-opentact-core = { path = "../opentact-core" }
-opentact-synth = { path = "../opentact-synth" }
-opentact-capture = { path = "../opentact-capture" }
+opentact-core = { version = "0.7.0", path = "../opentact-core" }
+opentact-synth = { version = "0.7.0", path = "../opentact-synth" }
+opentact-capture = { version = "0.7.0", path = "../opentact-capture" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

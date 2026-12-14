@@ -4,7 +4,7 @@
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Spec: CC-BY-4.0](https://img.shields.io/badge/Spec-CC--BY--4.0-lightgrey.svg)](docs/LICENSE-SPEC.md)
-[![Protocol Version](https://img.shields.io/badge/Protocol-v0.6-informational.svg)](docs/SPEC.md)
+[![Protocol Version](https://img.shields.io/badge/Protocol-v0.7-informational.svg)](docs/SPEC.md)
 [![Core](https://img.shields.io/badge/opentact--core-%23!%5Bno__std%5D%20%7C%200%20deps-brightgreen.svg)](crates/opentact-core/Cargo.toml)
 [![C99 ABI](https://img.shields.io/badge/FFI-C99%20Zero--Malloc-orange.svg)](include/opentact.h)
 [![WASM](https://img.shields.io/badge/WASM-wasm32%20no__std%20%7C%2023%20KB-purple.svg)](crates/opentact-wasm/Cargo.toml)
@@ -34,9 +34,11 @@ OpenTact is structured as a modular Cargo workspace designed for maximum portabi
 
 ```text
 opentact/
-├── docs/SPEC.md              # Normative OpenTact v0.6 Binary Protocol RFC (CC-BY-4.0)
-├── include/opentact.h        # Standalone C99/C++ FFI header (codec, synth, timeline, framing)
+├── docs/SPEC.md              # Normative OpenTact v0.7 Binary Protocol RFC (CC-BY-4.0)
+├── docs/PUBLISHING.md        # crates.io & PyPI manual publishing checklist
+├── include/opentact.h        # Standalone C99/C++ FFI header (codec, synth, timeline, framing, BLE)
 ├── examples/c_embedded/      # Bare-metal C99 reference firmware (zero malloc/free)
+├── examples/esp32_ble_lra/   # ESP32 BLE GATT + I2S LRA firmware & C99 host simulator (v0.7)
 ├── presets/                  # Calibrated reference .tact.json materials & timelines
 ├── bindings/python/          # Native Python ML bindings (PyO3 + Maturin, excluded from cargo workspace)
 ├── integrations/blender/     # Official Blender 4.x Material UI & glTF 2.0 extension add-on
@@ -274,6 +276,16 @@ Build and run the zero-`malloc` C99 reference firmware demonstrating UART CRC-16
 ```bash
 make -C examples/c_embedded run
 ```
+
+### Official BLE GATT Service & ESP32 LRA Reference (`examples/esp32_ble_lra`)
+
+OpenTact standardizes a dedicated BLE GATT service (`54414354-0001-4000-8000-4f50454e5441`, see [`docs/SPEC.md`](docs/SPEC.md) Section 17) combining single-packet `16–20 B` material loads with `8 B` `BleTouchPacket` real-time streaming and `8 B` `BleDeviceCaps` hardware discovery. Run the zero-`malloc` C99 host simulator without physical hardware:
+
+```bash
+make -C examples/esp32_ble_lra test
+```
+
+See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for `crates.io` and `PyPI` release instructions.
 
 ---
 

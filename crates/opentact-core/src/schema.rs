@@ -34,6 +34,8 @@ pub enum Field {
     VelocityMs,
     /// Normalized transient impact intensity (`0.0 ..= 1.0`).
     Intensity,
+    /// BLE GATT actuator class identifier (`1 ..= 6`).
+    ActuatorType,
 }
 
 impl Field {
@@ -52,6 +54,7 @@ impl Field {
             Self::NormalForceN => "normal_force_n",
             Self::VelocityMs => "velocity_m_s",
             Self::Intensity => "intensity",
+            Self::ActuatorType => "actuator_type",
         }
     }
 }
