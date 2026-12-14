@@ -1,12 +1,12 @@
-# OpenTact Binary Protocol Specification (RFC v0.5)
+# OpenTact Binary Protocol Specification (RFC v0.6)
 
 - **Format Name:** OpenTact
 - **File Extension:** `.tact`
 - **MIME Type (Provisional):** `application/vnd.opentact`
-- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / Wire Framing & C99 ABI v0.5
+- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / Wire Framing & Capture Pipeline v0.6
 - **Byte Order:** Big-Endian (Network Byte Order)
 - **License:** [CC-BY-4.0](LICENSE-SPEC.md)
-- **Status:** Draft Standard (v0.5)
+- **Status:** Draft Standard (v0.6)
 
 ---
 
@@ -366,6 +366,22 @@ Decoders (`FrameDecoder`) process bytes one at a time without heap allocation, r
    - `opentact_timeline_init(&player, tact_bytes, tact_len, sample_rate_hz)` performs zero-copy streaming over `tact_bytes`. The caller MUST keep `tact_bytes` valid, pinned, and immutable throughout all `opentact_timeline_render` and `opentact_timeline_reset` calls.
 3. **Reference Firmware (`examples/c_embedded/`):**
    - Demonstrates loading a `--target c-header` flash asset, framing and receiving `TACT_MSG_TACT_ASSET` + `TACT_MSG_TOUCH_STATE` over a noisy simulated UART link, verifying `TACT_ERR_CRC_MISMATCH` on bit-flips, and synthesizing 8 kHz PCM blocks via `TactTimelinePlayer` and `TactSynth` in strict C99 (`-std=c99 -Wall -Wextra -pedantic`).
+
+---
+
+## 16. Reference Capture & Parameter Inference Pipeline (v0.6)
+
+`crates/opentact-capture` (`opentact capture`) implements a deterministic, zero-ML-dependency inference pipeline for recovering `<= 20 B` OpenTact `Material` parameters from real contact recordings (piezo disc, contact microphone, or accelerometer `.wav` files):
+
+1. **Anti-Aliased Tactile Conditioning & Decimation:**
+   - Inputs (PCM 8/16/24-bit or float32) are downmixed to mono, filtered with a 4th-order Butterworth low-pass filter (`fc = min(480 Hz, 0.42 * fs)`), and decimated to `4,000 Hz` (`Nyquist = 2,000 Hz`) so out-of-band acoustic energy (`> 1 kHz`) cannot alias into the `10–400 Hz` tactile band.
+2. **Gain-Invariant Peak Normalization:**
+   - Decimated buffers are normalized by peak magnitude before segmentation and spectral analysis, preserving identical tactile parameters across microphone pre-amp gains and `--normalize` exports. Near-silent or short (`< 200 ms`) inputs fall back cleanly with zero `NaN` values.
+3. **Transient vs. Steady-Slide Segmentation & Goertzel Bank:**
+   - Short-time RMS envelopes (`5 ms` window, `2.5 ms` hop) isolate the initial impact window (`damping`, `transient_impact`, `stiffness`) from the steady sliding window (`roughness`, `grain_density`, `friction`), evaluated across a `79`-bin Hann-windowed Goertzel bank (`10..=400 Hz` at `5 Hz` spacing).
+4. **Closed-Loop Coordinate-Descent Refinement:**
+   - Initial analytical estimates are refined via bounded coordinate descent against `opentact_synth::TactileSynth::render_gesture`, minimizing normalized spectral L1 distance and gesture envelope mismatch and reporting `dominant_freq_hz`, `spectral_error`, `envelope_error`, and `fit_score`.
+
 
 
 

@@ -13,12 +13,19 @@
 # Sector: Deterministic Physical Synthesis DSP (#![no_std], 0 external deps)
 /crates/opentact-synth/     @JoaoVitorSteffenDoNascimento
 
+# Sector: WAV Capture & Parameter Inference (pure Rust, 0 external deps)
+/crates/opentact-capture/   @JoaoVitorSteffenDoNascimento
+
 # Sector: C99 ABI & Embedded Firmware Headers
 /crates/opentact-ffi/       @JoaoVitorSteffenDoNascimento
 /include/                   @JoaoVitorSteffenDoNascimento
 
 # Sector: Zero-Alloc WebAssembly Runtime
 /crates/opentact-wasm/      @JoaoVitorSteffenDoNascimento
+
+# Sector: Python ML Bindings & Blender 4.x Add-on
+/bindings/python/           @JoaoVitorSteffenDoNascimento
+/integrations/blender/      @JoaoVitorSteffenDoNascimento
 
 # Sector: CLI Tooling & Asset Exporters
 /crates/opentact-cli/       @JoaoVitorSteffenDoNascimento

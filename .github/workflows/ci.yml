@@ -78,3 +78,22 @@ jobs:
         run: cargo test --workspace
       - name: Enforce zero clippy warnings across workspace
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+  python-and-blender:
+    name: Python Bindings (PyO3/Maturin) & Blender Add-on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build opentact CLI for Blender byte-parity checks
+        run: cargo build -p opentact-cli
+      - name: Build Python bindings with maturin and run pytest suites
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip maturin pytest
+          maturin develop --manifest-path bindings/python/Cargo.toml --release
+          pytest bindings/python/tests integrations/blender/tests -v

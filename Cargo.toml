@@ -5,11 +5,13 @@ members = [
     "crates/opentact-ffi",
     "crates/opentact-synth",
     "crates/opentact-wasm",
+    "crates/opentact-capture",
     "crates/opentact-cli",
 ]
+exclude = ["bindings/python"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.81"

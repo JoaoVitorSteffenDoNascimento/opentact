@@ -1,4 +1,5 @@
 /target
+/bindings/python/target/
 /dist
 **/*.rs.bk
 *.o
@@ -8,4 +9,9 @@
 *.dll
 *.tact
 examples/c_embedded/opentact_c_embedded
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
 .DS_Store

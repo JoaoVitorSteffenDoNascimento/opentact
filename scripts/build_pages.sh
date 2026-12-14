@@ -52,7 +52,7 @@ cat > "$OUT_DIR/index.html" <<EOF
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenTact v0.5.0 — Interactive WASM Tactile Playground</title>
+<title>OpenTact v0.6.0 — Interactive WASM Tactile Playground</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -180,11 +180,11 @@ cat > "$OUT_DIR/index.html" <<EOF
   <section class="card">
     <header>
       <div>
-        <h1>OpenTact v0.5.0 — Interactive WASM Tactile Playground</h1>
+        <h1>OpenTact v0.6.0 — Interactive WASM Tactile Playground</h1>
         <p class="sub">
           Zero-dependency <code>#![no_std]</code> physical tactile synthesizer compiled to WebAssembly
           (<a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact" target="_blank" rel="noopener">GitHub</a> &middot;
-          <a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact/blob/main/docs/SPEC.md" target="_blank" rel="noopener">Protocol RFC v0.5</a>)
+          <a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact/blob/main/docs/SPEC.md" target="_blank" rel="noopener">Protocol RFC v0.6</a>)
         </p>
       </div>
       <div class="pills">

@@ -14,6 +14,7 @@ use std::{
     process,
 };
 
+use opentact_capture::{capture_from_wav_file, CaptureConfig};
 use opentact_core::{
     decode, decode_header, encode, encode_timeline,
     quantize::{dequantize_freq_hz, dequantize_temp_c, dequantize_unit},
@@ -273,23 +274,28 @@ USAGE:
     opentact decode <input.tact>
     opentact inspect <input.tact>
     opentact export <input.tact|.tact.json> --target <wav|ahap|preview|gltf|c-header> -o <output> [OPTIONS]
+    opentact capture <input.wav> -o <output.tact> [--json <output.tact.json>] [--material-name <name>] [--velocity <m/s>]
 
 COMMANDS:
     compile    Compile a material or Timeline .tact.json into a compact .tact binary
     decode     Decode a single-material or Timeline .tact binary back into JSON
     inspect    Display an annotated section hex dump, palette, and Timeline events
     export     Synthesize or package tactile output to WAV, AHAP, HTML preview, glTF, or C99 header
+    capture    Infer OpenTact physical material parameters from a WAV contact/slide recording
 
 OPTIONS:
-    -o, --output <PATH>        Output file path (`compile`, `export`)
+    -o, --output <PATH>        Output file path (`compile`, `export`, `capture`)
         --target <TARGET>      Export target: `wav`, `ahap`, `preview`, `gltf`, or `c-header`
         --duration <SECONDS>   Duration in seconds (default: 2.0 for material, auto for Timeline)
-        --velocity <M_PER_S>   Peak sliding velocity in m/s for single-material WAV (default: 0.15)
+        --velocity <M_PER_S>   Peak sliding velocity in m/s for WAV export or capture (default: 0.15)
+        --normal-force <N>     Estimated normal contact force in N for capture (default: 1.2)
         --sample-rate <HZ>     Sample rate in Hz for WAV (default: 44100)
         --gain <FACTOR>        Linear output gain multiplier for WAV (default: 1.0)
         --normalize            Normalize WAV peak amplitude to -1.0 dBFS (~0.8913)
         --uri <PATH>           External `.tact` URI for `gltf` instead of inline Base64 `data`
         --wasm <PATH>          Optional `opentact_wasm.wasm` path to embed in `preview`
+        --json <PATH>          Optional `.tact.json` output path for `capture`
+        --material-name <NAME> Optional material display name when writing `--json` in `capture`
     -h, --help                 Print this help message
     -V, --version              Print version information",
         env!("CARGO_PKG_VERSION")
@@ -308,7 +314,8 @@ fn run() -> Result<(), String> {
     if args.is_empty() {
         print_help();
         return Err(
-            "missing subcommand (expected `compile`, `decode`, `inspect`, or `export`)".to_string(),
+            "missing subcommand (expected `compile`, `decode`, `inspect`, `export`, or `capture`)"
+                .to_string(),
         );
     }
 
@@ -325,6 +332,7 @@ fn run() -> Result<(), String> {
         "decode" => cmd_decode(&args[1..]),
         "inspect" => cmd_inspect(&args[1..]),
         "export" => cmd_export(&args[1..]),
+        "capture" => cmd_capture(&args[1..]),
         other => Err(format!(
             "unknown subcommand `{other}` (run `opentact --help` for usage)"
         )),
@@ -1113,6 +1121,165 @@ fn cmd_export(args: &[String]) -> Result<(), String> {
             );
         }
     }
+
+    Ok(())
+}
+
+fn cmd_capture(args: &[String]) -> Result<(), String> {
+    let mut input_path: Option<PathBuf> = None;
+    let mut output_path: Option<PathBuf> = None;
+    let mut json_path: Option<PathBuf> = None;
+    let mut material_name: Option<String> = None;
+    let mut config = CaptureConfig::default();
+
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        match arg {
+            "-h" | "--help" => {
+                print_help();
+                return Ok(());
+            }
+            "-o" | "--output" => {
+                output_path = Some(PathBuf::from(next_arg_value(args, &mut i, arg)?));
+            }
+            "--json" => {
+                json_path = Some(PathBuf::from(next_arg_value(args, &mut i, arg)?));
+            }
+            "--material-name" => {
+                material_name = Some(next_arg_value(args, &mut i, arg)?.to_string());
+            }
+            "--velocity" => {
+                let val = next_arg_value(args, &mut i, arg)?;
+                config.slide_velocity_m_s = val
+                    .parse::<f32>()
+                    .map_err(|_| format!("invalid `--velocity` value `{val}`"))?;
+            }
+            "--normal-force" => {
+                let val = next_arg_value(args, &mut i, arg)?;
+                config.normal_force_n = val
+                    .parse::<f32>()
+                    .map_err(|_| format!("invalid `--normal-force` value `{val}`"))?;
+            }
+            _ if arg.starts_with("-o") && arg.len() > 2 => {
+                output_path = Some(PathBuf::from(&arg[2..]));
+            }
+            _ if arg.starts_with("--output=") => {
+                output_path = Some(PathBuf::from(&arg["--output=".len()..]));
+            }
+            _ if arg.starts_with("--json=") => {
+                json_path = Some(PathBuf::from(&arg["--json=".len()..]));
+            }
+            _ if arg.starts_with("--material-name=") => {
+                material_name = Some(arg["--material-name=".len()..].to_string());
+            }
+            _ if arg.starts_with("--velocity=") => {
+                let val = &arg["--velocity=".len()..];
+                config.slide_velocity_m_s = val
+                    .parse::<f32>()
+                    .map_err(|_| format!("invalid `--velocity` value `{val}`"))?;
+            }
+            _ if arg.starts_with("--normal-force=") => {
+                let val = &arg["--normal-force=".len()..];
+                config.normal_force_n = val
+                    .parse::<f32>()
+                    .map_err(|_| format!("invalid `--normal-force` value `{val}`"))?;
+            }
+            _ if arg.starts_with('-') => {
+                return Err(format!("unknown option `{arg}` for `capture`"));
+            }
+            _ => {
+                if input_path.is_some() {
+                    return Err(format!("unexpected positional argument `{arg}`"));
+                }
+                input_path = Some(PathBuf::from(arg));
+            }
+        }
+        i += 1;
+    }
+
+    let input_path = input_path.ok_or("missing `<input.wav>` path for `capture`")?;
+    let output_path = output_path.ok_or("missing `-o <output.tact>` option for `capture`")?;
+
+    let report = capture_from_wav_file(&input_path, config)
+        .map_err(|e| format!("capture failed for `{}`: {e}", input_path.display()))?;
+
+    let mut out_buf = [0u8; MAX_MATERIAL_BYTES];
+    let written = encode(&report.material, &mut out_buf)
+        .map_err(|e| format!("failed to encode captured material: {e}"))?;
+
+    if let Some(parent) = output_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| {
+                format!(
+                    "failed to create output directory `{}`: {e}",
+                    parent.display()
+                )
+            })?;
+        }
+    }
+    fs::write(&output_path, &out_buf[..written])
+        .map_err(|e| format!("failed to write `{}`: {e}", output_path.display()))?;
+
+    let quantized = decode(&out_buf[..written])
+        .map_err(|e| format!("failed to re-decode captured binary: {e}"))?;
+
+    if let Some(ref jp) = json_path {
+        if let Some(parent) = jp.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).map_err(|e| {
+                    format!(
+                        "failed to create JSON output directory `{}`: {e}",
+                        parent.display()
+                    )
+                })?;
+            }
+        }
+        let mut jm = JsonMaterial::from(quantized);
+        jm.name = material_name.clone();
+        jm.description = Some(format!(
+            "Captured from `{}` (fit_score={:.3}, dominant_freq={:.1} Hz)",
+            input_path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("recording.wav"),
+            report.fit_score,
+            report.dominant_freq_hz
+        ));
+        let json_str = serde_json::to_string_pretty(&jm)
+            .map_err(|e| format!("failed to serialize captured JSON: {e}"))?;
+        fs::write(jp, format!("{json_str}\n"))
+            .map_err(|e| format!("failed to write `{}`: {e}", jp.display()))?;
+    }
+
+    let ble_note = if written <= MAX_MATERIAL_BYTES {
+        "fits 1 BLE 4.0 ATT packet"
+    } else {
+        "exceeds BLE 4.0 ATT packet"
+    };
+    println!(
+        "Captured Material -> {} ({written} bytes, {ble_note})",
+        output_path.display()
+    );
+    if let Some(ref jp) = json_path {
+        println!("  JSON output     : {}", jp.display());
+    }
+    println!(
+        "  Input stats     : {} Hz, {:.2} s, peak/rms = {:.4} / {:.4}",
+        report.sample_rate_hz, report.duration_s, report.peak_amplitude, report.rms
+    );
+    println!(
+        "  Fit metrics     : dominant_freq = {:.2} Hz, spectral_err = {:.4}, env_err = {:.4}, fit_score = {:.4}",
+        report.dominant_freq_hz, report.spectral_error, report.envelope_error, report.fit_score
+    );
+    println!("  Inferred Params (quantized `.tact`):");
+    println!("    roughness        : {:.4}", quantized.roughness);
+    println!("    grain_density    : {:.4}", quantized.grain_density);
+    println!("    friction         : {:.4}", quantized.friction);
+    println!("    stiffness        : {:.4}", quantized.stiffness);
+    println!("    damping          : {:.4}", quantized.damping);
+    println!("    transient_impact : {:.4}", quantized.transient_impact);
+    println!("    resonant_freq_hz : {:.2} Hz", quantized.resonant_freq_hz);
 
     Ok(())
 }

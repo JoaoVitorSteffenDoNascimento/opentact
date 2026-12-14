@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- **WAV Material Capture & Inference (`crates/opentact-capture`, `opentact capture`):** Pure-Rust tactile parameter inference from real `.wav` / PCM contact recordings featuring 4th-order Butterworth anti-aliasing before `4 kHz` decimation, gain-invariant peak normalization, transient vs. slide segmentation, a 79-bin (`10–400 Hz`) Goertzel bank, and closed-loop coordinate-descent refinement against `opentact-synth`.
+- **Native Python Bindings for ML (`bindings/python`):** Excluded from default Cargo workspace (`exclude = ["bindings/python"]`), built via PyO3 + Maturin (`abi3-py39`), exposing `compile_json`, `encode_material`, `decode_bytes`, `capture_wav`, and `TactileSynth` (`render` / buffer-protocol `render_array`) alongside `.pyi` stubs and `batch_dataset_capture.py`.
+- **Official Blender 4.x Add-on (`integrations/blender/opentact_blender.py`):** Single-file Material Properties UI + `glTF2ExportUserExtension` wrapping `EXT_opentact_material` in `gltf2_io_extensions.Extension`, with byte-for-byte parity against the Rust encoder across all 6 calibrated presets.
+- **CI Integration & Spec v0.6:** Added `python-and-blender` job in `.github/workflows/ci.yml` and Section 16 in `docs/SPEC.md`.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
@@ -52,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CLI & Calibrated Presets (`crates/opentact-cli` / `presets/`):** Added `compile`, `decode`, and `inspect` commands alongside 6 calibrated presets (`coarse_sandpaper`, `polished_aluminum`, `oak_wood`, `soft_rubber`, `mechanical_switch`, `denim_fabric`).
 - **Protocol Specification (RFC v0.1):** Initial byte-by-byte binary layout in `docs/SPEC.md`.
 
+[0.6.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.6.0
 [0.5.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.5.0
 [0.4.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.4.0
 [0.3.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.3.0

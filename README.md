@@ -4,7 +4,7 @@
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Spec: CC-BY-4.0](https://img.shields.io/badge/Spec-CC--BY--4.0-lightgrey.svg)](docs/LICENSE-SPEC.md)
-[![Protocol Version](https://img.shields.io/badge/Protocol-v0.5-informational.svg)](docs/SPEC.md)
+[![Protocol Version](https://img.shields.io/badge/Protocol-v0.6-informational.svg)](docs/SPEC.md)
 [![Core](https://img.shields.io/badge/opentact--core-%23!%5Bno__std%5D%20%7C%200%20deps-brightgreen.svg)](crates/opentact-core/Cargo.toml)
 [![C99 ABI](https://img.shields.io/badge/FFI-C99%20Zero--Malloc-orange.svg)](include/opentact.h)
 [![WASM](https://img.shields.io/badge/WASM-wasm32%20no__std%20%7C%2023%20KB-purple.svg)](crates/opentact-wasm/Cargo.toml)
@@ -34,16 +34,19 @@ OpenTact is structured as a modular Cargo workspace designed for maximum portabi
 
 ```text
 opentact/
-├── docs/SPEC.md              # Normative OpenTact v0.5 Binary Protocol RFC (CC-BY-4.0)
+├── docs/SPEC.md              # Normative OpenTact v0.6 Binary Protocol RFC (CC-BY-4.0)
 ├── include/opentact.h        # Standalone C99/C++ FFI header (codec, synth, timeline, framing)
 ├── examples/c_embedded/      # Bare-metal C99 reference firmware (zero malloc/free)
 ├── presets/                  # Calibrated reference .tact.json materials & timelines
+├── bindings/python/          # Native Python ML bindings (PyO3 + Maturin, excluded from cargo workspace)
+├── integrations/blender/     # Official Blender 4.x Material UI & glTF 2.0 extension add-on
 └── crates/
     ├── opentact-core/        # #![no_std], 0 external deps, 0 heap alloc, #![forbid(unsafe_code)]
     ├── opentact-synth/       # #![no_std], 0 external deps, deterministic 10-400 Hz tactile DSP
+    ├── opentact-capture/     # Pure-Rust WAV -> .tact physical parameter inference (v0.6)
     ├── opentact-wasm/        # #![no_std] on wasm32, 0 external deps, static atomic WASM engine
     ├── opentact-ffi/         # Thin C ABI (staticlib + cdylib) for C/C++, Unreal, Unity, FFmpeg
-    └── opentact-cli/         # Native `opentact` CLI (compile, decode, inspect, export)
+    └── opentact-cli/         # Native `opentact` CLI (compile, decode, inspect, export, capture)
 ```
 
 ### Target Platforms
@@ -156,6 +159,16 @@ Build the optional zero-dependency **23 KB** WebAssembly engine (when `wasm32-un
 ```bash
 cargo build -p opentact-wasm --target wasm32-unknown-unknown --release
 ```
+
+### Material Capture from Recordings, Python/ML & Blender 4.x (v0.6)
+
+Infer a compact `<= 20 B` `.tact` binary directly from a piezo/accelerometer `.wav` contact recording:
+
+```bash
+cargo run -p opentact-cli -- capture recording.wav -o captured.tact --json captured.tact.json --velocity 0.15
+```
+
+Use native Python bindings ([`bindings/python/`](bindings/python)) for dataset extraction and real-time `TactileSynth` generation in ML pipelines, or install [`integrations/blender/opentact_blender.py`](integrations/blender/opentact_blender.py) in Blender 4.0+ to author tactile materials and export glTF 2.0 assets with `EXT_opentact_material` embedded automatically.
 
 ---
 
@@ -273,8 +286,10 @@ OpenTact uses a Linux-style subsystem maintainership model ([`.github/CODEOWNERS
 | Protocol RFC | [`docs/SPEC.md`](docs/SPEC.md) | `@opentact/spec-editors` (`CC-BY-4.0`) |
 | Core Codec & Framing | [`crates/opentact-core/`](crates/opentact-core) | `@opentact/core-maintainers` (`#![no_std]`, `#![forbid(unsafe_code)]`, 0 deps) |
 | Physical DSP Engine | [`crates/opentact-synth/`](crates/opentact-synth) | `@opentact/dsp-maintainers` (`#![no_std]`, `#![forbid(unsafe_code)]`, 0 external deps) |
+| Capture & Inference | [`crates/opentact-capture/`](crates/opentact-capture) | `@opentact/dsp-maintainers` (pure Rust, 0 external deps) |
 | C99 ABI & Headers | [`crates/opentact-ffi/`](crates/opentact-ffi), [`include/opentact.h`](include/opentact.h) | `@opentact/ffi-maintainers` |
 | WebAssembly Runtime | [`crates/opentact-wasm/`](crates/opentact-wasm) | `@opentact/wasm-maintainers` |
+| Python & Blender | [`bindings/python/`](bindings/python), [`integrations/blender/`](integrations/blender) | `@opentact/cli-maintainers` |
 | CLI & Exporters | [`crates/opentact-cli/`](crates/opentact-cli) | `@opentact/cli-maintainers` |
 | Presets & Examples | [`presets/`](presets), [`examples/`](examples) | `@opentact/presets-maintainers` |
 
