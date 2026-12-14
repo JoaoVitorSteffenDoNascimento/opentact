@@ -117,9 +117,120 @@ jobs:
           name: wheels-${{ matrix.os }}
           path: dist/*
 
+  build-c-sdk:
+    name: Build C/C++ & Unity SDK (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build opentact-ffi cdylib + staticlib
+        run: cargo build -p opentact-ffi --release --target ${{ matrix.target }}
+      - name: Package C/C++ & Unity SDK + SHA-256 (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME:-v0.8.0}"
+          PKG_VER="${VERSION#v}"
+          SDK_DIR="dist/opentact-c-sdk-${VERSION}-${{ matrix.target }}"
+          mkdir -p "$SDK_DIR/include" "$SDK_DIR/lib/pkgconfig" "$SDK_DIR/unity"
+          cp include/opentact.h "$SDK_DIR/include/"
+          cp integrations/unity/OpenTact.cs "$SDK_DIR/unity/"
+          cp LICENSE-MIT LICENSE-APACHE "$SDK_DIR/"
+          cp "target/${{ matrix.target }}/release/libopentact_ffi.a" "$SDK_DIR/lib/"
+          if [[ "${{ matrix.target }}" == *"apple-darwin"* ]]; then
+            cp "target/${{ matrix.target }}/release/libopentact_ffi.dylib" "$SDK_DIR/lib/"
+            EXTRA_LIBS="-lpthread -lm"
+          else
+            cp "target/${{ matrix.target }}/release/libopentact_ffi.so" "$SDK_DIR/lib/"
+            EXTRA_LIBS="-lpthread -ldl -lm"
+          fi
+          cat > "$SDK_DIR/lib/pkgconfig/opentact.pc" <<EOF
+          prefix=\${pcfiledir}/../..
+          libdir=\${prefix}/lib
+          includedir=\${prefix}/include
+
+          Name: opentact
+          Description: OpenTact (.tact) zero-malloc tactile material codec, synth, timeline & BLE GATT C99 SDK
+          Version: ${PKG_VER}
+          Libs: -L\${libdir} -lopentact_ffi ${EXTRA_LIBS}
+          Cflags: -I\${includedir}
+          EOF
+          cat > "$SDK_DIR/README.txt" <<'EOF'
+          OpenTact C/C++ & Unity C# SDK
+          ==============================
+          - Linux GCC/Clang (dynamic): cc app.c -Iinclude -Llib -lopentact_ffi -lm -lpthread -ldl -Wl,-rpath,'$ORIGIN/lib'
+          - Linux/macOS static:        cc app.c -Iinclude lib/libopentact_ffi.a -lm -lpthread [-ldl on Linux]
+          - pkg-config:                PKG_CONFIG_PATH=./lib/pkgconfig pkg-config --cflags --libs opentact
+          - Unity C#:                  Copy unity/OpenTact.cs into Assets/OpenTact/ and lib/ into Assets/Plugins/
+          EOF
+          ARCHIVE="opentact-c-sdk-${VERSION}-${{ matrix.target }}.tar.gz"
+          tar -C dist -czf "dist/$ARCHIVE" "opentact-c-sdk-${VERSION}-${{ matrix.target }}"
+          (cd dist && shasum -a 256 "$ARCHIVE" > "${ARCHIVE}.sha256" || sha256sum "$ARCHIVE" > "${ARCHIVE}.sha256")
+      - name: Package C/C++ & Unity SDK + SHA-256 (Windows MSVC)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "v0.8.0" }
+          $pkgVer = $version.TrimStart('v')
+          $sdkDir = "dist/opentact-c-sdk-$version-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path "$sdkDir/include", "$sdkDir/lib/pkgconfig", "$sdkDir/unity" | Out-Null
+          Copy-Item "include/opentact.h" "$sdkDir/include/"
+          Copy-Item "integrations/unity/OpenTact.cs" "$sdkDir/unity/"
+          Copy-Item "LICENSE-MIT", "LICENSE-APACHE" "$sdkDir/"
+          $relDir = "target/${{ matrix.target }}/release"
+          Copy-Item "$relDir/opentact_ffi.dll" "$sdkDir/lib/"
+          Copy-Item "$relDir/opentact_ffi.dll.lib" "$sdkDir/lib/"
+          Copy-Item "$relDir/opentact_ffi.lib" "$sdkDir/lib/"
+          $pc = @"
+          prefix=`${pcfiledir}/../..
+          libdir=`${prefix}/lib
+          includedir=`${prefix}/include
+
+          Name: opentact
+          Description: OpenTact (.tact) zero-malloc tactile material codec, synth, timeline & BLE GATT C99 SDK
+          Version: $pkgVer
+          Libs: -L`${libdir} -lopentact_ffi
+          Cflags: -I`${includedir}
+          "@
+          Set-Content -Path "$sdkDir/lib/pkgconfig/opentact.pc" -Value $pc
+          $readme = @"
+          OpenTact C/C++ & Unity C# SDK (Windows MSVC)
+          ============================================
+          - MSVC Dynamic: cl app.c /Iinclude lib\opentact_ffi.dll.lib (keep opentact_ffi.dll beside .exe)
+          - MSVC Static:  cl app.c /Iinclude lib\opentact_ffi.lib ws2_32.lib userenv.lib bcrypt.lib ntdll.lib
+          - Unity C#:     Copy unity\OpenTact.cs into Assets\OpenTact\ and lib\opentact_ffi.dll into Assets\Plugins\x86_64\
+          "@
+          Set-Content -Path "$sdkDir/README.txt" -Value $readme
+          $archive = "opentact-c-sdk-$version-${{ matrix.target }}.zip"
+          Compress-Archive -Path "$sdkDir" -DestinationPath "dist/$archive" -Force
+          $hash = (Get-FileHash "dist/$archive" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $archive" | Set-Content -Path "dist/$archive.sha256" -NoNewline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c-sdk-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+
   publish-release:
     name: Attach Artifacts to GitHub Release
-    needs: [build-cli, build-blender-addon, build-python-wheels]
+    needs: [build-cli, build-blender-addon, build-python-wheels, build-c-sdk]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

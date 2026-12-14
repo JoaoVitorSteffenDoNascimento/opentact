@@ -1,9 +1,12 @@
 import base64
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import types
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BLENDER_DIR = Path(__file__).resolve().parents[1]
@@ -142,3 +145,26 @@ def test_gltf_hook_fallback_and_mocked_blender_extension() -> None:
                 sys.modules.pop(k, None)
             else:
                 sys.modules[k] = prev
+
+
+def test_conformance_vectors_v0_8_material_and_forward_compat() -> None:
+    vectors = json.loads(
+        (REPO_ROOT / "vectors" / "conformance_v0.8.json").read_text(encoding="utf-8")
+    )
+    for item in vectors["materials"]:
+        raw = bytes.fromhex(item["hex"])
+        assert len(raw) == item["byte_length"]
+        decoded = opentact_blender.decode_material_tact(raw)
+        assert abs(decoded["roughness"] - item["expected"]["roughness"]) < 0.01
+        assert abs(decoded["resonant_freq_hz"] - item["expected"]["resonant_freq_hz"]) < 1.0
+        assert opentact_blender.encode_material_tact(decoded) == raw
+
+    for fc in vectors["forward_compat_cases"]:
+        decoded = opentact_blender.decode_material_tact(bytes.fromhex(fc["hex"]))
+        assert abs(decoded["roughness"] - fc["expected"]["roughness"]) < 0.01
+        assert decoded["thermal"] is None
+
+    for neg in vectors["negative_cases"]:
+        if neg["target"] == "material":
+            with pytest.raises(ValueError):
+                opentact_blender.decode_material_tact(bytes.fromhex(neg["hex"]))

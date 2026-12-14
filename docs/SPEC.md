@@ -1,12 +1,12 @@
-# OpenTact Binary Protocol Specification (RFC v0.7)
+# OpenTact Binary Protocol Specification (RFC v0.8)
 
 - **Format Name:** OpenTact
 - **File Extension:** `.tact`
 - **MIME Type (Provisional):** `application/vnd.opentact`
-- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / BLE GATT Profile & Capture v0.7
+- **Protocol Version:** `0.1` (`0x01`, single-material payloads) / `0.3` (`0x03`, Timeline payloads) / Conformance & Hardware Bridges v0.8
 - **Byte Order:** Big-Endian (Network Byte Order)
 - **License:** [CC-BY-4.0](LICENSE-SPEC.md)
-- **Status:** Draft Standard (v0.7)
+- **Status:** Draft Standard (v0.8)
 
 ---
 
@@ -422,6 +422,17 @@ All OpenTact GATT UUIDs share the dedicated base `54414354-xxxx-4000-8000-4f5045
 | `5` | `1 B` | `max_material_slots` | Number of simultaneous material slots retained in RAM (e.g., `4`). |
 | `6` | `1 B` | `fw_major` | Firmware major version byte. |
 | `7` | `1 B` | `fw_minor` | Firmware minor version byte. |
+
+---
+
+## 18. Official Conformance Suite & Live Browser Bridges (v0.8)
+
+1. **Normative Hex Test Vectors (`vectors/conformance_v0.8.json`):**
+   - Independent implementations in C, C++, C#, Python, Swift, Kotlin, Go, or JS MUST decode the canonical `16 B` and `20 B` single-material vectors, the `114 B` multi-material Timeline (`4,000 ms`, 14 VLQ events), the `8 B` BLE GATT `BleTouchPacket` / `BleDeviceCaps` records (ignoring non-zero `reserved` bytes `[6..8]`), and CRC-16 UART wire frames within the perceptual tolerances in Section 8, while rejecting all mandatory negative vectors and safely skipping unknown TLV chunks (`0x7F`).
+2. **Browser Live Bridges (`scripts/build_pages.sh`):**
+   - **Timeline Player (`opentact_wasm_init_timeline`):** Loads `desk_interaction.tact` (`114 B`) into `opentact-wasm`, supporting deterministic seek/scrubbing and real-time VLQ event highlighting.
+   - **Web Bluetooth & Gamepad Bridges:** Streams `8 B` `BleTouchPacket` packets to peripherals advertising `54414354-0001-4000-8000-4f50454e5441` using an in-flight write lock alongside ~50 Hz throttling, and maps tactile texture RMS / impact transients to `GamepadHapticActuator.playEffect("dual-rumble")`.
+
 
 
 

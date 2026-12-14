@@ -4,7 +4,7 @@
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Spec: CC-BY-4.0](https://img.shields.io/badge/Spec-CC--BY--4.0-lightgrey.svg)](docs/LICENSE-SPEC.md)
-[![Protocol Version](https://img.shields.io/badge/Protocol-v0.7-informational.svg)](docs/SPEC.md)
+[![Protocol Version](https://img.shields.io/badge/Protocol-v0.8-informational.svg)](docs/SPEC.md)
 [![Core](https://img.shields.io/badge/opentact--core-%23!%5Bno__std%5D%20%7C%200%20deps-brightgreen.svg)](crates/opentact-core/Cargo.toml)
 [![C99 ABI](https://img.shields.io/badge/FFI-C99%20Zero--Malloc-orange.svg)](include/opentact.h)
 [![WASM](https://img.shields.io/badge/WASM-wasm32%20no__std%20%7C%2023%20KB-purple.svg)](crates/opentact-wasm/Cargo.toml)
@@ -34,14 +34,16 @@ OpenTact is structured as a modular Cargo workspace designed for maximum portabi
 
 ```text
 opentact/
-├── docs/SPEC.md              # Normative OpenTact v0.7 Binary Protocol RFC (CC-BY-4.0)
+├── docs/SPEC.md              # Normative OpenTact v0.8 Binary Protocol RFC (CC-BY-4.0)
 ├── docs/PUBLISHING.md        # crates.io & PyPI manual publishing checklist
+├── vectors/                  # Official cross-language conformance test vectors (v0.8)
 ├── include/opentact.h        # Standalone C99/C++ FFI header (codec, synth, timeline, framing, BLE)
 ├── examples/c_embedded/      # Bare-metal C99 reference firmware (zero malloc/free)
 ├── examples/esp32_ble_lra/   # ESP32 BLE GATT + I2S LRA firmware & C99 host simulator (v0.7)
 ├── presets/                  # Calibrated reference .tact.json materials & timelines
 ├── bindings/python/          # Native Python ML bindings (PyO3 + Maturin, excluded from cargo workspace)
 ├── integrations/blender/     # Official Blender 4.x Material UI & glTF 2.0 extension add-on
+├── integrations/unity/       # Unity C# blittable P/Invoke bindings & 3D collision MonoBehaviour (v0.8)
 └── crates/
     ├── opentact-core/        # #![no_std], 0 external deps, 0 heap alloc, #![forbid(unsafe_code)]
     ├── opentact-synth/       # #![no_std], 0 external deps, deterministic 10-400 Hz tactile DSP
@@ -285,6 +287,12 @@ OpenTact standardizes a dedicated BLE GATT service (`54414354-0001-4000-8000-4f5
 make -C examples/esp32_ble_lra test
 ```
 
+### Conformance Suite, Unity C# & Browser Live Bridges (v0.8)
+
+- **Cross-Language Conformance Vectors ([`vectors/conformance_v0.8.json`](vectors/conformance_v0.8.json)):** Canonical hex payloads for materials, Timelines, BLE GATT packets, CRC-16 UART frames, negative error cases, and forward-compatible chunk skipping, paired with `25,000+` zero-panic deterministic fuzz iterations in `opentact-core` and `5,000` in `opentact-ffi`.
+- **Unity / C# ([`integrations/unity/`](integrations/unity)):** Blittable P/Invoke wrapper ([`OpenTact.cs`](integrations/unity/OpenTact.cs)) and thread-safe 3D collision audio synthesizer ([`OpenTactSurface.cs`](integrations/unity/OpenTactSurface.cs)).
+- **Live Playground Bridges ([`scripts/build_pages.sh`](scripts/build_pages.sh)):** Interactive Timeline (`114 B`) scrubbing player, Chrome **Web Bluetooth** ESP32 streaming (`54414354-0001..0004-4000-8000-4f50454e5441`), and **Gamepad API** dual-rumble synthesis.
+
 See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for `crates.io` and `PyPI` release instructions.
 
 ---
@@ -301,7 +309,7 @@ OpenTact uses a Linux-style subsystem maintainership model ([`.github/CODEOWNERS
 | Capture & Inference | [`crates/opentact-capture/`](crates/opentact-capture) | `@opentact/dsp-maintainers` (pure Rust, 0 external deps) |
 | C99 ABI & Headers | [`crates/opentact-ffi/`](crates/opentact-ffi), [`include/opentact.h`](include/opentact.h) | `@opentact/ffi-maintainers` |
 | WebAssembly Runtime | [`crates/opentact-wasm/`](crates/opentact-wasm) | `@opentact/wasm-maintainers` |
-| Python & Blender | [`bindings/python/`](bindings/python), [`integrations/blender/`](integrations/blender) | `@opentact/cli-maintainers` |
+| Python, Blender & Unity | [`bindings/python/`](bindings/python), [`integrations/blender/`](integrations/blender), [`integrations/unity/`](integrations/unity) | `@opentact/cli-maintainers` |
 | CLI & Exporters | [`crates/opentact-cli/`](crates/opentact-cli) | `@opentact/cli-maintainers` |
 | Presets & Examples | [`presets/`](presets), [`examples/`](examples) | `@opentact/presets-maintainers` |
 

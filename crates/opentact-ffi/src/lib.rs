@@ -1610,4 +1610,91 @@ mod tests {
         }
         assert_eq!(caps_out, caps_in);
     }
+
+    #[test]
+    fn deterministic_ffi_mutation_fuzz_5000_iterations() {
+        let mut state: u64 = 0x4646_495F_5630_3830;
+        let mut next_u64 = || -> u64 {
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+        };
+
+        let mut raw = [0u8; 96];
+        let mut out_mat = TactMaterial {
+            roughness: 0.0,
+            grain_density: 0.0,
+            friction: 0.0,
+            stiffness: 0.0,
+            damping: 0.0,
+            transient_impact: 0.0,
+            resonant_freq_hz: 10.0,
+            has_thermal: 0,
+            temperature_c: 0.0,
+            thermal_conductivity: 0.0,
+        };
+        let mut out_touch = TactBleTouchPacket {
+            material_id: 0,
+            flags: 0,
+            seq: 0,
+            slide_velocity_m_s: 0.0,
+            normal_force_n: 0.0,
+        };
+        let mut out_caps = TactBleDeviceCaps {
+            capability_bitmask: 0,
+            sample_rate_hz: 0,
+            actuator_type: 0,
+            max_material_slots: 0,
+            fw_major: 0,
+            fw_minor: 0,
+        };
+        let mut tl_player = TactTimelinePlayer {
+            _opaque: [0xDEAD_BEEF_CAFE_BABEu64; 48],
+        };
+        let mut decoder = TactFrameDecoder {
+            _opaque: [0xDEAD_BEEF_CAFE_BABEu64; 136],
+        };
+        unsafe {
+            assert_eq!(opentact_frame_decoder_init(&mut decoder), TactStatus::Ok);
+        }
+
+        for iter in 0..5_000usize {
+            let len = (next_u64() as usize) % (raw.len() + 1);
+            for b in raw[..len].iter_mut() {
+                *b = (next_u64() >> 56) as u8;
+            }
+            if iter % 7 == 0 && len >= 4 {
+                raw[..4].copy_from_slice(b"TACT");
+            }
+
+            unsafe {
+                if iter % 11 == 0 {
+                    let _ = opentact_decode(core::ptr::null(), len, &mut out_mat);
+                    let _ = opentact_timeline_init(&mut tl_player, core::ptr::null(), len, 8_000.0);
+                    let _ = opentact_ble_decode_touch(core::ptr::null(), len, &mut out_touch);
+                    let _ = opentact_ble_decode_device_caps(core::ptr::null(), len, &mut out_caps);
+                } else {
+                    let _ = opentact_decode(raw.as_ptr(), len, &mut out_mat);
+                    let _ = opentact_timeline_init(&mut tl_player, raw.as_ptr(), len, 8_000.0);
+                    let _ = opentact_ble_decode_touch(raw.as_ptr(), len, &mut out_touch);
+                    let _ = opentact_ble_decode_device_caps(raw.as_ptr(), len, &mut out_caps);
+                }
+
+                assert_eq!(opentact_frame_decoder_reset(&mut decoder), TactStatus::Ok);
+                let mut flags_out = 0u8;
+                let mut ptr_out: *const u8 = core::ptr::null();
+                let mut len_out = 0usize;
+                for &b in &raw[..len] {
+                    let _ = opentact_frame_decoder_push_byte(
+                        &mut decoder,
+                        b,
+                        &mut flags_out,
+                        &mut ptr_out,
+                        &mut len_out,
+                    );
+                }
+            }
+        }
+    }
 }

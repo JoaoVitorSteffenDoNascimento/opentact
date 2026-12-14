@@ -16,7 +16,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "opentact-capture"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "opentact-core",
  "opentact-synth",
@@ -24,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "opentact-cli"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "opentact-capture",
  "opentact-core",
@@ -35,11 +35,11 @@ dependencies = [
 
 [[package]]
 name = "opentact-core"
-version = "0.7.0"
+version = "0.8.0"
 
 [[package]]
 name = "opentact-ffi"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "opentact-core",
  "opentact-synth",
@@ -47,14 +47,14 @@ dependencies = [
 
 [[package]]
 name = "opentact-synth"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "opentact-core",
 ]
 
 [[package]]
 name = "opentact-wasm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "opentact-core",
  "opentact-synth",

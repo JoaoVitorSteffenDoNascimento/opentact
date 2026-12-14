@@ -1,0 +1,203 @@
+{
+  "spec_version": "0.8",
+  "tolerances": {
+    "normalized_max_error": 0.002,
+    "resonant_freq_hz_max_error": 0.77,
+    "temperature_c_max_error": 0.13,
+    "velocity_m_s_max_error": 0.004,
+    "normal_force_n_max_error": 0.02
+  },
+  "materials": [
+    {
+      "name": "mechanical_switch",
+      "hex": "5441435401000301071a0d33e640f5b4",
+      "byte_length": 16,
+      "expected": {
+        "roughness": 0.102,
+        "grain_density": 0.051,
+        "friction": 0.2,
+        "stiffness": 0.902,
+        "damping": 0.251,
+        "transient_impact": 0.9608,
+        "resonant_freq_hz": 285.29,
+        "thermal": null
+      }
+    },
+    {
+      "name": "polished_aluminum",
+      "hex": "5441435401000701070a142efa1fb8d802024ef2",
+      "byte_length": 20,
+      "expected": {
+        "roughness": 0.0392,
+        "grain_density": 0.0784,
+        "friction": 0.1804,
+        "stiffness": 0.9804,
+        "damping": 0.1216,
+        "transient_impact": 0.7216,
+        "resonant_freq_hz": 340.35,
+        "thermal": {
+          "temperature_c": 19.5,
+          "conductivity": 0.949
+        }
+      }
+    },
+    {
+      "name": "coarse_sandpaper",
+      "hex": "544143540100070107ebccd9e08c408802025826",
+      "byte_length": 20,
+      "expected": {
+        "roughness": 0.9216,
+        "grain_density": 0.8,
+        "friction": 0.851,
+        "stiffness": 0.8784,
+        "damping": 0.549,
+        "transient_impact": 0.251,
+        "resonant_freq_hz": 217.65,
+        "thermal": {
+          "temperature_c": 22.0,
+          "conductivity": 0.149
+        }
+      }
+    }
+  ],
+  "timelines": [
+    {
+      "name": "desk_interaction",
+      "hex": "5441435403000f032a0001577a73c26b61655c3801001a0d33e640f5b402010a142efa1fb8d84ef203011f26eb38e0001d602e043d0001001f81160214248426021f2983100481480301f282180301e082400302cc7801021c7802261f84440481340103338116021238856e02062e814804",
+      "byte_length": 114,
+      "duration_ms": 4000,
+      "material_count": 4,
+      "events": [
+        { "timestamp_ms": 0, "delta_ms": 0, "type": "touch_start", "material_id": 0, "normal_force_n": 1.2157 },
+        { "timestamp_ms": 150, "delta_ms": 150, "type": "slide", "velocity_m_s": 0.1569, "normal_force_n": 1.4118 },
+        { "timestamp_ms": 700, "delta_ms": 550, "type": "slide", "velocity_m_s": 0.2431, "normal_force_n": 1.6078 },
+        { "timestamp_ms": 1100, "delta_ms": 400, "type": "touch_end" },
+        { "timestamp_ms": 1300, "delta_ms": 200, "type": "impact", "material_id": 1, "intensity": 0.949 },
+        { "timestamp_ms": 1580, "delta_ms": 280, "type": "impact", "material_id": 1, "intensity": 0.8784 },
+        { "timestamp_ms": 1900, "delta_ms": 320, "type": "impact", "material_id": 2, "intensity": 0.8 },
+        { "timestamp_ms": 2020, "delta_ms": 120, "type": "touch_start", "material_id": 2, "normal_force_n": 1.098 },
+        { "timestamp_ms": 2140, "delta_ms": 120, "type": "slide", "velocity_m_s": 0.298, "normal_force_n": 1.2157 },
+        { "timestamp_ms": 2720, "delta_ms": 580, "type": "touch_end" },
+        { "timestamp_ms": 2900, "delta_ms": 180, "type": "touch_start", "material_id": 3, "normal_force_n": 2.0 },
+        { "timestamp_ms": 3050, "delta_ms": 150, "type": "slide", "velocity_m_s": 0.1412, "normal_force_n": 2.1961 },
+        { "timestamp_ms": 3800, "delta_ms": 750, "type": "slide", "velocity_m_s": 0.0471, "normal_force_n": 1.8039 },
+        { "timestamp_ms": 4000, "delta_ms": 200, "type": "touch_end" }
+      ]
+    }
+  ],
+  "ble_touch_packets": [
+    {
+      "name": "active_slide_and_select_slot",
+      "hex": "01262e05ffff0000",
+      "expected": {
+        "material_id": 1,
+        "slide_velocity_m_s": 0.298,
+        "normal_force_n": 1.8039,
+        "flags": 5,
+        "seq": 65535
+      }
+    },
+    {
+      "name": "forward_compat_nonzero_reserved",
+      "hex": "01262e05ffffaa55",
+      "expected": {
+        "material_id": 1,
+        "slide_velocity_m_s": 0.298,
+        "normal_force_n": 1.8039,
+        "flags": 5,
+        "seq": 65535
+      }
+    }
+  ],
+  "ble_device_caps": [
+    {
+      "name": "esp32_lra_8khz",
+      "hex": "00071f4001040008",
+      "expected": {
+        "capability_bitmask": 7,
+        "sample_rate_hz": 8000,
+        "actuator_type": 1,
+        "max_material_slots": 4,
+        "fw_major": 0,
+        "fw_minor": 8
+      }
+    }
+  ],
+  "ble_seq_cases": [
+    { "new_seq": 0, "last_seq": 65535, "expected_newer": true },
+    { "new_seq": 65535, "last_seq": 0, "expected_newer": false },
+    { "new_seq": 0, "last_seq": 0, "expected_newer": false },
+    { "new_seq": 32767, "last_seq": 0, "expected_newer": true },
+    { "new_seq": 32768, "last_seq": 0, "expected_newer": false }
+  ],
+  "wire_frames": [
+    {
+      "name": "valid_tact_asset_frame",
+      "hex": "aa550100105441435401000301071a0d33e640f5b474d1",
+      "expected_flags": 1,
+      "expected_payload_hex": "5441435401000301071a0d33e640f5b4",
+      "expect_ok": true
+    },
+    {
+      "name": "valid_ack_frame",
+      "hex": "aa55800000f7c6",
+      "expected_flags": 128,
+      "expected_payload_hex": "",
+      "expect_ok": true
+    },
+    {
+      "name": "corrupted_crc_frame",
+      "hex": "aa550100105449435401000301071a0d33e640f5b474d1",
+      "expect_ok": false,
+      "expected_error": "crc_mismatch"
+    }
+  ],
+  "negative_cases": [
+    {
+      "name": "invalid_magic",
+      "target": "material",
+      "hex": "58414354010001010700000000000000",
+      "expected_error": "invalid_magic"
+    },
+    {
+      "name": "truncated_header",
+      "target": "material",
+      "hex": "5441435401",
+      "expected_error": "unexpected_eof"
+    },
+    {
+      "name": "vlq_overflow_5_bytes",
+      "target": "vlq",
+      "hex": "8180808000",
+      "expected_error": "invalid_vlq"
+    },
+    {
+      "name": "duplicate_material_id",
+      "target": "timeline",
+      "hex": "5441435403000903140000000000000000000000000000000000000000040104",
+      "expected_error": "duplicate_material_id"
+    },
+    {
+      "name": "invalid_ble_actuator_type",
+      "target": "ble_device_caps",
+      "hex": "00071f407f040008",
+      "expected_error": "out_of_range"
+    }
+  ],
+  "forward_compat_cases": [
+    {
+      "name": "unknown_tlv_chunk_0x7f",
+      "hex": "5441435401000301071a0d33e640f5b47f03aabbcc",
+      "expected": {
+        "roughness": 0.102,
+        "grain_density": 0.051,
+        "friction": 0.2,
+        "stiffness": 0.902,
+        "damping": 0.251,
+        "transient_impact": 0.9608,
+        "resonant_freq_hz": 285.29,
+        "thermal": null
+      }
+    }
+  ]
+}

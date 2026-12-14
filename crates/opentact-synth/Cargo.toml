@@ -12,4 +12,4 @@ keywords = ["haptics", "tactile", "dsp", "no-std", "audio"]
 categories = ["embedded", "multimedia::audio", "no-std", "simulation"]
 
 [dependencies]
-opentact-core = { version = "0.7.0", path = "../opentact-core" }
+opentact-core = { version = "0.8.0", path = "../opentact-core" }

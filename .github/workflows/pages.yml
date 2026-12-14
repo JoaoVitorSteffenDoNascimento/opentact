@@ -3,7 +3,6 @@ name: Deploy OpenTact WASM Playground
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:

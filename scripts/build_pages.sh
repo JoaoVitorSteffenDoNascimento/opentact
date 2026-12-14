@@ -52,7 +52,7 @@ for preset in "${PRESETS[@]}"; do
     -o "$OUT_DIR/presets/${preset}.html" >/dev/null
 done
 
-echo "[4/5] Building multi-material glTF 2.0 desk scene (assets/desk_scene.gltf)..."
+echo "[4/5] Building multi-material glTF scene (assets/desk_scene.gltf) & Timeline (assets/desk_interaction.tact)..."
 GLTF_TMP="$(mktemp -d)"
 trap 'rm -rf "$GLTF_TMP"' EXIT
 for mat in "${SCENE_MATERIALS[@]}"; do
@@ -61,6 +61,10 @@ for mat in "${SCENE_MATERIALS[@]}"; do
     -o "$GLTF_TMP/${mat}.gltf.json" >/dev/null
 done
 
+"$CLI_BIN" compile "$ROOT_DIR/presets/timelines/desk_interaction.tact.json" \
+  -o "$OUT_DIR/assets/desk_interaction.tact" >/dev/null
+TIMELINE_DECODED_JSON="$("$CLI_BIN" decode "$OUT_DIR/assets/desk_interaction.tact")"
+TIMELINE_TACT_B64="$(python3 -c 'import base64, sys; print(base64.b64encode(open(sys.argv[1], "rb").read()).decode("ascii"))' "$OUT_DIR/assets/desk_interaction.tact")"
 WASM_B64="$(python3 -c 'import base64, sys; print(base64.b64encode(open(sys.argv[1], "rb").read()).decode("ascii"))' "$WASM_BIN")"
 
 python3 - "$GLTF_TMP" "$OUT_DIR/assets/desk_scene.gltf" <<'PY'
@@ -110,7 +114,7 @@ for idx, (preset_key, node_name, base_color, metallic, rough) in enumerate(specs
 doc = {
     "asset": {
         "version": "2.0",
-        "generator": "OpenTact v0.7.0",
+        "generator": "OpenTact v0.8.0",
     },
     "extensionsUsed": ["EXT_opentact_material"],
     "scene": 0,
@@ -131,14 +135,14 @@ PY
 
 DESK_GLTF_JSON="$(cat "$OUT_DIR/assets/desk_scene.gltf")"
 
-echo "[5/5] Generating index.html and validating playground + glTF + WASM artifacts..."
+echo "[5/5] Generating index.html and validating playground + glTF + Timeline + WebBLE + WASM..."
 cat > "$OUT_DIR/index.html" <<EOF
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenTact v0.7.0 — Interactive glTF &amp; WASM Tactile Playground</title>
+<title>OpenTact v0.8.0 — Interactive glTF, Timeline &amp; Hardware Bridge Playground</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -162,7 +166,7 @@ cat > "$OUT_DIR/index.html" <<EOF
   }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1140px; margin: 0 auto; display: grid; gap: 16px; }
+  .wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 16px; }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -202,17 +206,18 @@ cat > "$OUT_DIR/index.html" <<EOF
     justify-content: space-between;
   }
   .tab-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tab-btn {
+  .tab-btn, .action-btn {
     cursor: pointer;
     border: 1px solid var(--border);
     background: var(--panel-alt);
-    color: var(--muted);
+    color: var(--text);
     padding: 8px 14px;
     border-radius: 8px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
   }
-  .tab-btn.active {
+  .tab-btn { color: var(--muted); }
+  .tab-btn.active, .action-btn.primary {
     color: var(--text);
     border-color: var(--accent);
     background: rgba(56, 189, 248, 0.14);
@@ -234,7 +239,7 @@ cat > "$OUT_DIR/index.html" <<EOF
     background: #090c11;
     touch-action: none;
   }
-  #desk-canvas { height: 360px; cursor: crosshair; }
+  #desk-canvas { height: 350px; cursor: crosshair; }
   #scope-canvas { height: 110px; margin-top: 10px; }
   .zone-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .zone-btn {
@@ -309,12 +314,45 @@ cat > "$OUT_DIR/index.html" <<EOF
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;
   }
+  .tl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tl-scrub { flex: 1; min-width: 180px; }
+  .tl-table-wrap { max-height: 290px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  tr.ev-active { background: rgba(56, 189, 248, 0.16); }
+  .bridge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .bridge-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+  }
   ul { margin: 8px 0 0 18px; padding: 0; color: var(--muted); font-size: 0.9rem; }
   li + li { margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 600; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; }
+  pre.dump {
+    margin: 8px 0 0 0;
+    padding: 10px;
+    border-radius: 8px;
+    background: #090c11;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+    max-height: 150px;
+    overflow: auto;
+  }
 </style>
 </head>
 <body>
@@ -322,18 +360,19 @@ cat > "$OUT_DIR/index.html" <<EOF
   <section class="card">
     <header>
       <div>
-        <h1>OpenTact v0.7.0 — Interactive glTF &amp; WASM Tactile Playground</h1>
+        <h1>OpenTact v0.8.0 — Interactive glTF, Timeline &amp; Hardware Bridge Playground</h1>
         <p class="sub">
           Zero-dependency <code>#![no_std]</code> physical tactile synthesizer compiled to WebAssembly
           (<a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact" target="_blank" rel="noopener">GitHub</a> &middot;
-          <a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact/blob/main/docs/SPEC.md" target="_blank" rel="noopener">Protocol RFC v0.7</a> &middot;
-          <a href="assets/desk_scene.gltf" download="desk_scene.gltf">Download desk_scene.gltf</a>)
+          <a href="https://github.com/JoaoVitorSteffenDoNascimento/opentact/blob/main/docs/SPEC.md" target="_blank" rel="noopener">Protocol RFC v0.8</a> &middot;
+          <a href="assets/desk_scene.gltf" download="desk_scene.gltf">desk_scene.gltf</a> &middot;
+          <a href="assets/desk_interaction.tact" download="desk_interaction.tact">desk_interaction.tact (114 B)</a>)
         </p>
       </div>
       <div class="pills">
         <span class="pill ok" id="wasm-status-pill">WASM Runtime: ${WASM_BYTES} B (~${WASM_KB} KB)</span>
         <span class="pill">Material Packet: 16-20 B</span>
-        <span class="pill">BLE GATT Touch: 8 B</span>
+        <span class="pill">Timeline: 114 B</span>
       </div>
     </header>
   </section>
@@ -342,6 +381,7 @@ cat > "$OUT_DIR/index.html" <<EOF
     <div class="tab-bar">
       <div class="tab-buttons">
         <button type="button" class="tab-btn active" id="tab-btn-scene">3D / Multi-Material glTF Scene Demo</button>
+        <button type="button" class="tab-btn" id="tab-btn-timeline">Timeline / Video-Sync Player</button>
         <button type="button" class="tab-btn" id="tab-btn-presets">Single-Material Presets (6)</button>
       </div>
       <span class="preset-meta" id="audio-status">Click or drag on any desk surface to initialize audio + WASM</span>
@@ -352,7 +392,7 @@ cat > "$OUT_DIR/index.html" <<EOF
     <div class="scene-layout">
       <div>
         <h2>Interactive Multi-Material glTF 2.0 Desk Scene</h2>
-        <canvas id="desk-canvas" width="680" height="360"></canvas>
+        <canvas id="desk-canvas" width="680" height="350"></canvas>
         <div class="zone-pills" id="zone-pills">
           <button type="button" class="zone-btn active" data-zone="0">Oak Wood Desktop</button>
           <button type="button" class="zone-btn" data-zone="1">Mechanical Switch</button>
@@ -372,6 +412,27 @@ cat > "$OUT_DIR/index.html" <<EOF
         <canvas id="scope-canvas" width="420" height="110"></canvas>
       </div>
     </div>
+  </section>
+
+  <section class="card hidden" id="panel-timeline">
+    <h2>Timeline / Video-Sync Player (<code>desk_interaction.tact</code> &mdash; 114 bytes, 4.00 s)</h2>
+    <div class="tl-controls">
+      <button type="button" class="action-btn primary" id="tl-play-btn">Play Timeline</button>
+      <button type="button" class="action-btn" id="tl-reset-btn">Reset</button>
+      <input type="range" class="tl-scrub" id="tl-scrub" min="0" max="4000" value="0" step="10">
+      <code id="tl-time-label">0 / 4000 ms</code>
+      <button type="button" class="action-btn" id="tl-copy-hex-btn">Copy Hex</button>
+      <button type="button" class="action-btn" id="tl-toggle-json-btn">Show JSON</button>
+    </div>
+    <div class="tl-table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Time (ms)</th><th>Delta</th><th>Event</th><th>Details</th></tr>
+        </thead>
+        <tbody id="tl-events-body"></tbody>
+      </table>
+    </div>
+    <pre class="dump hidden" id="tl-export-box"></pre>
   </section>
 
   <div id="panel-presets" class="hidden" style="display: grid; gap: 16px;">
@@ -432,13 +493,34 @@ cat > "$OUT_DIR/index.html" <<EOF
     </section>
   </div>
 
+  <section class="card">
+    <h2>Live Hardware Bridge (WebBLE &amp; Gamepad API)</h2>
+    <div class="bridge-grid">
+      <div class="bridge-box">
+        <div class="stage-bar" style="margin-bottom:0;">
+          <strong>ESP32 BLE GATT (Web Bluetooth)</strong>
+          <button type="button" class="action-btn primary" id="ble-connect-btn">Connect ESP32 (WebBLE)</button>
+        </div>
+        <span class="preset-meta" id="ble-status">Checking Web Bluetooth support...</span>
+        <span class="preset-meta" id="ble-caps">Service UUID: <code>54414354-0001-4000-8000-4f50454e5441</code></span>
+      </div>
+      <div class="bridge-box">
+        <div class="stage-bar" style="margin-bottom:0;">
+          <strong>Xbox / DualSense Dual-Rumble (Gamepad API)</strong>
+          <span class="pill" id="gamepad-pill">No Gamepad</span>
+        </div>
+        <span class="preset-meta" id="gamepad-status">Connect a controller and press any button or move canvas to mirror tactile energy.</span>
+      </div>
+    </div>
+  </section>
+
   <section class="two-col">
     <div class="card">
       <h2>How to Test Physically</h2>
       <ul>
         <li><strong>Mouse / Touch Surface:</strong> Move or drag across the 4 zones of the glTF desk canvas to trigger transient clicks at material boundaries and continuous grain modulation from sliding speed.</li>
         <li><strong>Desktop Speaker / Over-Ear Headphones:</strong> Start at 30-40% volume and lightly rest a fingertip against a speaker dust cap or headphone cup to feel the <code>10-400 Hz</code> tactile signal directly.</li>
-        <li><strong>Mobile / DualSense:</strong> On Android, dragging triggers <code>navigator.vibrate</code>; over USB-C, routing browser audio to a PlayStation DualSense speaker drives its internal VCM actuators.</li>
+        <li><strong>WebBLE ESP32 &amp; Gamepad:</strong> Connect an ESP32 running <code>examples/esp32_ble_lra</code> over Chrome Web Bluetooth or pair a USB/BT controller for synchronized dual-rumble vibration.</li>
       </ul>
     </div>
 
@@ -466,6 +548,13 @@ cat > "$OUT_DIR/index.html" <<EOF
 (function () {
   const WASM_B64 = "${WASM_B64}";
   const DESK_SCENE_GLTF = ${DESK_GLTF_JSON};
+  const TIMELINE_TACT_B64 = "${TIMELINE_TACT_B64}";
+  const TIMELINE_DECODED = ${TIMELINE_DECODED_JSON};
+
+  const OPENTACT_BLE_SERVICE_UUID = "54414354-0001-4000-8000-4f50454e5441";
+  const OPENTACT_BLE_CHAR_MATERIAL_LOAD_UUID = "54414354-0002-4000-8000-4f50454e5441";
+  const OPENTACT_BLE_CHAR_TOUCH_CONTROL_UUID = "54414354-0003-4000-8000-4f50454e5441";
+  const OPENTACT_BLE_CHAR_DEVICE_CAPS_UUID = "54414354-0004-4000-8000-4f50454e5441";
 
   const PRESET_LABELS = {
     coarse_sandpaper: "Coarse Sandpaper",
@@ -487,10 +576,109 @@ cat > "$OUT_DIR/index.html" <<EOF
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
   }
 
-  // --- Tabs & Audio Exclusivity ---
+  // --- Shared Audio + WASM Runtime State (mutually exclusive across tabs) ---
+  let activeTab = "scene";
+  let wasmApi = null;
+  let wasmInitPromise = null;
+  let audioCtx = null;
+  let scriptNode = null;
+  let slideVelocity = 0.0;
+  let pointerDown = false;
+  let lastPos = null;
+  let lastScope = new Float32Array(256);
+
+  let tlPlaying = false;
+  let tlPlayheadMs = 0.0;
+  let tlTotalMs = 4000.0;
+
+  const audioStatusEl = document.getElementById("audio-status");
+
+  async function ensureWasm() {
+    if (wasmApi) return wasmApi;
+    if (!wasmInitPromise) {
+      wasmInitPromise = (async () => {
+        const wasmBytes = b64ToBytes(WASM_B64);
+        const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+        wasmApi = instance.exports;
+        return wasmApi;
+      })();
+    }
+    return wasmInitPromise;
+  }
+
+  async function ensureAudioGraph() {
+    await ensureWasm();
+    if (!audioCtx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      audioCtx = new Ctor();
+      scriptNode = audioCtx.createScriptProcessor(512, 0, 1);
+      scriptNode.onaudioprocess = (ev) => {
+        const out = ev.outputBuffer.getChannelData(0);
+        if (!wasmApi) {
+          out.fill(0);
+          return;
+        }
+        let sumSq = 0.0;
+        let peak = 0.0;
+        if (activeTab === "scene") {
+          wasmApi.opentact_wasm_set_touch(slideVelocity, slideVelocity > 0.01 ? 1.4 : 0.8, 0);
+          const n = wasmApi.opentact_wasm_render(out.length);
+          for (let i = 0; i < n; i++) {
+            const s = wasmApi.opentact_wasm_read_pcm(i);
+            out[i] = s;
+            sumSq += s * s;
+            peak = Math.max(peak, Math.abs(s));
+            if (i < lastScope.length) lastScope[i] = s;
+          }
+          slideVelocity *= 0.88;
+          if (slideVelocity < 0.002) slideVelocity = 0.0;
+          sceneVelEl.textContent = slideVelocity.toFixed(3) + " m/s";
+        } else if (activeTab === "timeline" && tlPlaying) {
+          const n = wasmApi.opentact_wasm_render(out.length);
+          for (let i = 0; i < n; i++) {
+            const s = wasmApi.opentact_wasm_read_pcm(i);
+            out[i] = s;
+            sumSq += s * s;
+            peak = Math.max(peak, Math.abs(s));
+          }
+          tlPlayheadMs = Math.min(tlTotalMs, tlPlayheadMs + (n * 1000.0) / audioCtx.sampleRate);
+          updateTimelineUi();
+          if (wasmApi.opentact_wasm_is_finished() === 1 || tlPlayheadMs >= tlTotalMs) {
+            tlPlaying = false;
+            tlPlayBtn.textContent = "Play Timeline";
+          }
+        } else {
+          out.fill(0);
+        }
+        if (activeTab === "scene" || (activeTab === "timeline" && tlPlaying)) {
+          const rms = Math.sqrt(sumSq / Math.max(1, out.length));
+          maybePulseGamepad(rms, peak);
+        }
+      };
+      scriptNode.connect(audioCtx.destination);
+      audioStatusEl.textContent = "WASM + WebAudio active (" + audioCtx.sampleRate + " Hz)";
+    }
+    if (audioCtx.state === "suspended") {
+      await audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function suspendAudio() {
+    tlPlaying = false;
+    if (tlPlayBtn) tlPlayBtn.textContent = "Play Timeline";
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend();
+    }
+  }
+
+  // --- Tabs ---
   const tabBtnScene = document.getElementById("tab-btn-scene");
+  const tabBtnTimeline = document.getElementById("tab-btn-timeline");
   const tabBtnPresets = document.getElementById("tab-btn-presets");
   const panelScene = document.getElementById("panel-scene");
+  const panelTimeline = document.getElementById("panel-timeline");
   const panelPresets = document.getElementById("panel-presets");
   const stageHost = document.getElementById("stage-host");
   const activeLabel = document.getElementById("active-label");
@@ -528,7 +716,35 @@ cat > "$OUT_DIR/index.html" <<EOF
     });
   });
 
-  // --- Multi-Material glTF Scene + WASM Engine ---
+  function switchTab(next) {
+    activeTab = next;
+    tabBtnScene.classList.toggle("active", next === "scene");
+    tabBtnTimeline.classList.toggle("active", next === "timeline");
+    tabBtnPresets.classList.toggle("active", next === "presets");
+    panelScene.classList.toggle("hidden", next !== "scene");
+    panelTimeline.classList.toggle("hidden", next !== "timeline");
+    panelPresets.classList.toggle("hidden", next !== "presets");
+
+    if (next === "presets") {
+      suspendAudio();
+      loadPreset(currentPreset);
+    } else {
+      destroyPresetIframe();
+      if (next === "scene") {
+        tlPlaying = false;
+        tlPlayBtn.textContent = "Play Timeline";
+        loadZoneIntoWasm(activeZoneIdx, audioCtx ? audioCtx.sampleRate : 44100, false);
+      } else if (next === "timeline") {
+        initTimelineInWasm(audioCtx ? audioCtx.sampleRate : 44100, tlPlayheadMs);
+      }
+    }
+  }
+
+  tabBtnScene.addEventListener("click", () => switchTab("scene"));
+  tabBtnTimeline.addEventListener("click", () => switchTab("timeline"));
+  tabBtnPresets.addEventListener("click", () => switchTab("presets"));
+
+  // --- Multi-Material glTF Scene ---
   const deskCanvas = document.getElementById("desk-canvas");
   const deskCtx = deskCanvas.getContext("2d");
   const scopeCanvas = document.getElementById("scope-canvas");
@@ -538,7 +754,6 @@ cat > "$OUT_DIR/index.html" <<EOF
   const sceneB64El = document.getElementById("scene-b64");
   const sceneHexEl = document.getElementById("scene-hex");
   const sceneVelEl = document.getElementById("scene-vel");
-  const audioStatusEl = document.getElementById("audio-status");
   const zoneButtons = document.querySelectorAll(".zone-btn");
 
   const ZONES = [
@@ -549,30 +764,14 @@ cat > "$OUT_DIR/index.html" <<EOF
   ];
 
   let activeZoneIdx = 0;
-  let wasmApi = null;
-  let wasmInitStarted = false;
-  let audioCtx = null;
-  let scriptNode = null;
-  let slideVelocity = 0.0;
-  let pointerDown = false;
-  let lastPos = null;
-  let lastScope = new Float32Array(256);
 
-  async function ensureWasm(sampleRate) {
-    if (wasmApi || wasmInitStarted || !WASM_B64) return;
-    wasmInitStarted = true;
-    try {
-      const wasmBytes = b64ToBytes(WASM_B64);
-      const { instance } = await WebAssembly.instantiate(wasmBytes, {});
-      wasmApi = instance.exports;
-      loadZoneIntoWasm(activeZoneIdx, sampleRate, false);
-      audioStatusEl.textContent = "WASM + WebAudio active (" + sampleRate + " Hz)";
-    } catch (err) {
-      audioStatusEl.textContent = "WASM init error: " + err;
-    }
+  function activeSceneBytes() {
+    const mat = DESK_SCENE_GLTF.materials[activeZoneIdx];
+    return b64ToBytes(mat.extensions.EXT_opentact_material.data);
   }
 
   function loadZoneIntoWasm(zoneIdx, sampleRate, triggerImpact) {
+    const changed = zoneIdx !== activeZoneIdx;
     activeZoneIdx = zoneIdx;
     const mat = DESK_SCENE_GLTF.materials[zoneIdx];
     const node = DESK_SCENE_GLTF.nodes[zoneIdx];
@@ -585,51 +784,17 @@ cat > "$OUT_DIR/index.html" <<EOF
     sceneHexEl.textContent = bytesToHex(bytes);
     zoneButtons.forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-zone")) === zoneIdx));
 
-    if (wasmApi) {
+    if (wasmApi && activeTab === "scene") {
       for (let i = 0; i < bytes.length; i++) {
         wasmApi.opentact_wasm_input_write(i, bytes[i]);
       }
       wasmApi.opentact_wasm_init_material(bytes.length, sampleRate || 44100, 0);
       wasmApi.opentact_wasm_set_touch(slideVelocity, 1.4, triggerImpact ? 1 : 0);
     }
+    if (changed) {
+      blePushMaterial(bytes);
+    }
     drawDesk();
-  }
-
-  async function startSceneAudio() {
-    if (!audioCtx) {
-      const Ctor = window.AudioContext || window.webkitAudioContext;
-      if (!Ctor) return;
-      audioCtx = new Ctor();
-      await ensureWasm(audioCtx.sampleRate);
-      scriptNode = audioCtx.createScriptProcessor(512, 0, 1);
-      scriptNode.onaudioprocess = (ev) => {
-        const out = ev.outputBuffer.getChannelData(0);
-        if (wasmApi) {
-          wasmApi.opentact_wasm_set_touch(slideVelocity, slideVelocity > 0.01 ? 1.4 : 0.8, 0);
-          const n = wasmApi.opentact_wasm_render(out.length);
-          for (let i = 0; i < n; i++) {
-            const s = wasmApi.opentact_wasm_read_pcm(i);
-            out[i] = s;
-            if (i < lastScope.length) lastScope[i] = s;
-          }
-          slideVelocity *= 0.88;
-          if (slideVelocity < 0.002) slideVelocity = 0.0;
-          sceneVelEl.textContent = slideVelocity.toFixed(3) + " m/s";
-        } else {
-          out.fill(0);
-        }
-      };
-      scriptNode.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === "suspended") {
-      await audioCtx.resume();
-    }
-  }
-
-  function stopSceneAudio() {
-    if (audioCtx && audioCtx.state === "running") {
-      audioCtx.suspend();
-    }
   }
 
   function pointInPoly(x, y, poly) {
@@ -644,7 +809,6 @@ cat > "$OUT_DIR/index.html" <<EOF
   }
 
   function hitTestZone(x, y) {
-    // Check smaller surface overlays first (3, 2, 1), then desktop (0).
     for (let idx = 3; idx >= 0; idx--) {
       if (pointInPoly(x, y, ZONES[idx].poly)) return idx;
     }
@@ -664,14 +828,18 @@ cat > "$OUT_DIR/index.html" <<EOF
     const p = canvasPoint(ev);
     lastPos = p;
     const z = hitTestZone(p.x, p.y);
-    slideVelocity = 0.14;
-    startSceneAudio().then(() => loadZoneIntoWasm(z, audioCtx ? audioCtx.sampleRate : 44100, true));
+    slideVelocity = 0.16;
+    ensureAudioGraph().then((ctx) => {
+      loadZoneIntoWasm(z, ctx ? ctx.sampleRate : 44100, true);
+      bleStreamTouch(slideVelocity, 1.4, true, true);
+    });
   });
 
   deskCanvas.addEventListener("pointermove", (ev) => {
     const p = canvasPoint(ev);
     const z = hitTestZone(p.x, p.y);
-    if (z !== activeZoneIdx && (pointerDown || audioCtx)) {
+    const crossed = z !== activeZoneIdx && (pointerDown || audioCtx);
+    if (crossed) {
       loadZoneIntoWasm(z, audioCtx ? audioCtx.sampleRate : 44100, true);
     }
     if (lastPos) {
@@ -679,40 +847,273 @@ cat > "$OUT_DIR/index.html" <<EOF
       if (pointerDown || dist > 1.5) {
         slideVelocity = Math.min(0.65, dist * 0.018);
         sceneVelEl.textContent = slideVelocity.toFixed(3) + " m/s";
-        if (wasmApi && pointerDown) {
+        if (wasmApi && pointerDown && activeTab === "scene") {
           wasmApi.opentact_wasm_set_touch(slideVelocity, 1.4, 0);
+        }
+        if (pointerDown) {
+          bleStreamTouch(slideVelocity, 1.4, true, crossed);
         }
       }
     }
     lastPos = p;
   });
 
-  window.addEventListener("pointerup", () => { pointerDown = false; });
+  window.addEventListener("pointerup", () => {
+    if (pointerDown) {
+      pointerDown = false;
+      bleStreamTouch(0.0, 0.0, false, false);
+    }
+  });
 
   zoneButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const z = Number(btn.getAttribute("data-zone"));
       slideVelocity = 0.20;
-      startSceneAudio().then(() => loadZoneIntoWasm(z, audioCtx ? audioCtx.sampleRate : 44100, true));
+      ensureAudioGraph().then((ctx) => {
+        loadZoneIntoWasm(z, ctx ? ctx.sampleRate : 44100, true);
+        bleStreamTouch(slideVelocity, 1.4, true, true);
+      });
     });
   });
 
-  tabBtnScene.addEventListener("click", () => {
-    tabBtnScene.classList.add("active");
-    tabBtnPresets.classList.remove("active");
-    panelScene.classList.remove("hidden");
-    panelPresets.classList.add("hidden");
-    destroyPresetIframe();
+  // --- Timeline / Video-Sync Player ---
+  const tlPlayBtn = document.getElementById("tl-play-btn");
+  const tlResetBtn = document.getElementById("tl-reset-btn");
+  const tlScrubEl = document.getElementById("tl-scrub");
+  const tlTimeLabel = document.getElementById("tl-time-label");
+  const tlEventsBody = document.getElementById("tl-events-body");
+  const tlCopyHexBtn = document.getElementById("tl-copy-hex-btn");
+  const tlToggleJsonBtn = document.getElementById("tl-toggle-json-btn");
+  const tlExportBox = document.getElementById("tl-export-box");
+
+  const timelineBytes = b64ToBytes(TIMELINE_TACT_B64);
+  const timelineRows = [];
+  let accMs = 0;
+  TIMELINE_DECODED.events.forEach((ev, idx) => {
+    accMs += ev.delta_ms || 0;
+    let detail = "";
+    if (ev.type === "touch_start") detail = "material_id=" + ev.material_id + ", force=" + ev.normal_force_n.toFixed(2) + " N";
+    else if (ev.type === "slide") detail = "vel=" + ev.velocity_m_s.toFixed(2) + " m/s, force=" + ev.normal_force_n.toFixed(2) + " N";
+    else if (ev.type === "impact") detail = "material_id=" + ev.material_id + ", intensity=" + ev.intensity.toFixed(2);
+    else detail = "release";
+    timelineRows.push({ idx, ts: accMs, delta: ev.delta_ms || 0, type: ev.type.toUpperCase(), detail });
+  });
+  tlTotalMs = Math.max(100, accMs);
+  tlScrubEl.max = String(tlTotalMs);
+
+  tlEventsBody.innerHTML = timelineRows.map((r) =>
+    "<tr data-tl-idx='" + r.idx + "'><td>" + r.idx + "</td><td>" + r.ts + "</td><td>+" + r.delta + " ms</td><td><code>" + r.type + "</code></td><td>" + r.detail + "</td></tr>"
+  ).join("");
+
+  function updateTimelineUi() {
+    const ms = Math.round(tlPlayheadMs);
+    tlScrubEl.value = String(ms);
+    tlTimeLabel.textContent = ms + " / " + tlTotalMs + " ms";
+    let activeIdx = 0;
+    for (let i = 0; i < timelineRows.length; i++) {
+      if (timelineRows[i].ts <= ms) activeIdx = i;
+    }
+    const trs = tlEventsBody.querySelectorAll("tr");
+    trs.forEach((tr) => tr.classList.toggle("ev-active", Number(tr.getAttribute("data-tl-idx")) === activeIdx));
+  }
+
+  function initTimelineInWasm(sampleRate, seekMs) {
+    if (!wasmApi) return;
+    for (let i = 0; i < timelineBytes.length; i++) {
+      wasmApi.opentact_wasm_input_write(i, timelineBytes[i]);
+    }
+    const sr = sampleRate || 44100;
+    wasmApi.opentact_wasm_init_timeline(timelineBytes.length, sr, 0);
+    // Cleanly fast-forward WASM timeline cursor on scrub/seek so audio & active VLQ event stay synced.
+    let remaining = Math.max(0, Math.round((seekMs * sr) / 1000.0));
+    while (remaining > 0) {
+      const chunk = Math.min(512, remaining);
+      wasmApi.opentact_wasm_render(chunk);
+      remaining -= chunk;
+    }
+    tlPlayheadMs = seekMs;
+    updateTimelineUi();
+  }
+
+  tlPlayBtn.addEventListener("click", () => {
+    ensureAudioGraph().then((ctx) => {
+      const sr = ctx ? ctx.sampleRate : 44100;
+      if (tlPlayheadMs >= tlTotalMs) tlPlayheadMs = 0;
+      if (!tlPlaying) {
+        initTimelineInWasm(sr, tlPlayheadMs);
+        tlPlaying = true;
+        tlPlayBtn.textContent = "Pause Timeline";
+      } else {
+        tlPlaying = false;
+        tlPlayBtn.textContent = "Play Timeline";
+      }
+    });
   });
 
-  tabBtnPresets.addEventListener("click", () => {
-    tabBtnPresets.classList.add("active");
-    tabBtnScene.classList.remove("active");
-    panelPresets.classList.remove("hidden");
-    panelScene.classList.add("hidden");
-    stopSceneAudio();
-    loadPreset(currentPreset);
+  tlResetBtn.addEventListener("click", () => {
+    tlPlaying = false;
+    tlPlayBtn.textContent = "Play Timeline";
+    tlPlayheadMs = 0;
+    if (wasmApi) initTimelineInWasm(audioCtx ? audioCtx.sampleRate : 44100, 0);
+    updateTimelineUi();
   });
+
+  tlScrubEl.addEventListener("input", () => {
+    const targetMs = Number(tlScrubEl.value);
+    tlPlayheadMs = targetMs;
+    if (wasmApi) {
+      initTimelineInWasm(audioCtx ? audioCtx.sampleRate : 44100, targetMs);
+    } else {
+      updateTimelineUi();
+    }
+  });
+
+  tlCopyHexBtn.addEventListener("click", () => {
+    const hex = bytesToHex(timelineBytes);
+    tlExportBox.classList.remove("hidden");
+    tlExportBox.textContent = "Hex (" + timelineBytes.length + " B):\n" + hex;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(hex).catch(() => {});
+    }
+  });
+
+  tlToggleJsonBtn.addEventListener("click", () => {
+    tlExportBox.classList.toggle("hidden");
+    tlExportBox.textContent = JSON.stringify(TIMELINE_DECODED, null, 2);
+  });
+
+  updateTimelineUi();
+
+  // --- Web Bluetooth (WebBLE) Bridge ---
+  const bleConnectBtn = document.getElementById("ble-connect-btn");
+  const bleStatusEl = document.getElementById("ble-status");
+  const bleCapsEl = document.getElementById("ble-caps");
+
+  let bleMatChar = null;
+  let bleTouchChar = null;
+  let bleWriteInFlight = false;
+  let bleLastSendMs = 0;
+  let bleSeq = 0;
+
+  if (!navigator.bluetooth) {
+    bleStatusEl.textContent = "Web Bluetooth is unavailable in this browser (use Chrome/Edge desktop or Android over HTTPS/localhost).";
+    bleConnectBtn.disabled = true;
+  } else {
+    bleStatusEl.textContent = "Ready to scan for OpenTact ESP32 BLE peripherals.";
+  }
+
+  async function blePushMaterial(bytes) {
+    if (!bleMatChar || bleWriteInFlight) return;
+    bleWriteInFlight = true;
+    try {
+      await bleMatChar.writeValueWithoutResponse(bytes);
+    } catch (_e) {
+      try { await bleMatChar.writeValue(bytes); } catch (_ignored) {}
+    } finally {
+      bleWriteInFlight = false;
+    }
+  }
+
+  function bleStreamTouch(velMs, forceN, active, triggerImpact) {
+    if (!bleTouchChar || bleWriteInFlight) return;
+    const now = performance.now();
+    if (!triggerImpact && now - bleLastSendMs < 20) return; // ~50 Hz throttle
+    bleLastSendMs = now;
+    bleSeq = (bleSeq + 1) & 0xFFFF;
+
+    const velQ = Math.min(255, Math.max(0, Math.round((velMs / 2.0) * 255.0)));
+    const forceQ = Math.min(255, Math.max(0, Math.round((forceN / 10.0) * 255.0)));
+    const flags = (active ? 0x01 : 0) | (triggerImpact ? 0x02 : 0);
+    const pkt = new Uint8Array([
+      0,
+      velQ,
+      forceQ,
+      flags,
+      (bleSeq >> 8) & 0xFF,
+      bleSeq & 0xFF,
+      0,
+      0,
+    ]);
+
+    bleWriteInFlight = true;
+    bleTouchChar.writeValueWithoutResponse(pkt).catch(() => {}).finally(() => {
+      bleWriteInFlight = false;
+    });
+  }
+
+  bleConnectBtn.addEventListener("click", async () => {
+    if (!navigator.bluetooth) return;
+    try {
+      bleStatusEl.textContent = "Requesting BLE device...";
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [OPENTACT_BLE_SERVICE_UUID] }],
+      });
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(OPENTACT_BLE_SERVICE_UUID);
+      bleMatChar = await service.getCharacteristic(OPENTACT_BLE_CHAR_MATERIAL_LOAD_UUID);
+      bleTouchChar = await service.getCharacteristic(OPENTACT_BLE_CHAR_TOUCH_CONTROL_UUID);
+      const capsChar = await service.getCharacteristic(OPENTACT_BLE_CHAR_DEVICE_CAPS_UUID);
+      const capsView = await capsChar.readValue();
+      if (capsView.byteLength >= 8) {
+        const sr = capsView.getUint16(2, false);
+        const slots = capsView.getUint8(5);
+        const fw = capsView.getUint8(6) + "." + capsView.getUint8(7);
+        bleCapsEl.textContent = "Caps: " + sr + " Hz, " + slots + " slots, fw v" + fw;
+      }
+      bleStatusEl.textContent = "Connected: " + (device.name || "OpenTact BLE");
+      await blePushMaterial(activeSceneBytes());
+    } catch (err) {
+      bleStatusEl.textContent = "WebBLE connection cancelled/failed: " + err;
+    }
+  });
+
+  // --- Gamepad API Dual-Rumble Bridge ---
+  const gamepadPillEl = document.getElementById("gamepad-pill");
+  const gamepadStatusEl = document.getElementById("gamepad-status");
+  let lastGamepadMs = 0;
+
+  function pollGamepadStatus() {
+    if (!navigator.getGamepads) return null;
+    const pads = navigator.getGamepads();
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected) return pads[i];
+    }
+    return null;
+  }
+
+  function refreshGamepadBanner() {
+    const gp = pollGamepadStatus();
+    if (gp) {
+      gamepadPillEl.textContent = "Connected";
+      gamepadPillEl.classList.add("ok");
+      gamepadStatusEl.textContent = gp.id;
+    } else {
+      gamepadPillEl.textContent = "No Gamepad";
+      gamepadPillEl.classList.remove("ok");
+    }
+  }
+
+  function maybePulseGamepad(rms, peak) {
+    const gp = pollGamepadStatus();
+    if (!gp || !gp.vibrationActuator || typeof gp.vibrationActuator.playEffect !== "function") return;
+    const now = performance.now();
+    if (now - lastGamepadMs < 25) return; // ~40 Hz throttle
+    lastGamepadMs = now;
+    const weak = Math.min(1.0, rms * 2.2);
+    const strong = Math.min(1.0, peak > 0.35 ? peak * 0.9 : rms * 0.8);
+    if (weak > 0.02 || strong > 0.02) {
+      gp.vibrationActuator.playEffect("dual-rumble", {
+        startDelay: 0,
+        duration: 35,
+        weakMagnitude: weak,
+        strongMagnitude: strong,
+      }).catch(() => {});
+    }
+  }
+
+  window.addEventListener("gamepadconnected", refreshGamepadBanner);
+  window.addEventListener("gamepaddisconnected", refreshGamepadBanner);
+  refreshGamepadBanner();
 
   function drawDesk() {
     const w = deskCanvas.width;
@@ -791,18 +1192,34 @@ assert os.path.isfile(index_path), "Missing index.html"
 gltf_path = os.path.join(out_dir, "assets", "desk_scene.gltf")
 assert os.path.isfile(gltf_path), "Missing assets/desk_scene.gltf"
 gltf_doc = json.load(open(gltf_path, "r", encoding="utf-8"))
-assert "EXT_opentact_material" in gltf_doc.get("extensionsUsed", []), "Missing EXT_opentact_material in extensionsUsed"
+assert "EXT_opentact_material" in gltf_doc.get("extensionsUsed", []), "Missing EXT_opentact_material"
 mats = gltf_doc.get("materials", [])
 expected_mats = ["oak_wood", "mechanical_switch", "polished_aluminum", "soft_rubber"]
 assert [m["name"] for m in mats] == expected_mats, f"Unexpected glTF materials: {mats}"
 for m in mats:
-    ext = m["extensions"]["EXT_opentact_material"]
-    raw = base64.b64decode(ext["data"])
-    assert raw[:4] == b"TACT", f"Invalid magic inside glTF {m['name']}"
-    assert len(raw) <= 20, f"Oversized .tact in glTF {m['name']}: {len(raw)}"
+    raw = base64.b64decode(m["extensions"]["EXT_opentact_material"]["data"])
+    assert raw[:4] == b"TACT" and len(raw) <= 20
+
+tl_path = os.path.join(out_dir, "assets", "desk_interaction.tact")
+assert os.path.isfile(tl_path), "Missing assets/desk_interaction.tact"
+tl_raw = open(tl_path, "rb").read()
+assert tl_raw[:4] == b"TACT" and len(tl_raw) == 114, f"Unexpected desk_interaction.tact len={len(tl_raw)}"
 
 index_html = open(index_path, "r", encoding="utf-8").read()
-assert "DESK_SCENE_GLTF" in index_html, "Missing inline DESK_SCENE_GLTF in index.html"
+assert "DESK_SCENE_GLTF" in index_html, "Missing inline DESK_SCENE_GLTF"
+m_tl = re.search(r'const TIMELINE_TACT_B64 = "([A-Za-z0-9+/=]+)";', index_html)
+assert m_tl and base64.b64decode(m_tl.group(1)) == tl_raw, "TIMELINE_TACT_B64 mismatch"
+
+for uuid in [
+    "54414354-0001-4000-8000-4f50454e5441",
+    "54414354-0002-4000-8000-4f50454e5441",
+    "54414354-0003-4000-8000-4f50454e5441",
+    "54414354-0004-4000-8000-4f50454e5441",
+]:
+    assert uuid in index_html, f"Missing official BLE UUID {uuid}"
+assert "bleWriteInFlight" in index_html, "Missing WebBLE Promise lock"
+assert "vibrationActuator" in index_html, "Missing Gamepad API bridge"
+
 m_idx = re.search(r'const WASM_B64 = "([A-Za-z0-9+/=]+)";', index_html)
 assert m_idx, "Missing WASM_B64 in index.html"
 idx_wasm = base64.b64decode(m_idx.group(1))
@@ -818,16 +1235,14 @@ for preset in presets:
     rel = os.path.join("presets", f"{preset}.html")
     assert rel in index_html, f"index.html missing link to {rel}"
     html_path = os.path.join(out_dir, rel)
-    assert os.path.isfile(html_path), f"Missing preset HTML: {html_path}"
     html = open(html_path, "r", encoding="utf-8").read()
     m = re.search(r'const WASM_B64 = "([A-Za-z0-9+/=]+)";', html)
-    assert m, f"WASM_B64 constant missing or empty in {html_path}"
+    assert m, f"WASM_B64 missing in {html_path}"
     raw = base64.b64decode(m.group(1))
-    assert raw[:4] == b"\x00asm", f"Invalid WASM magic in {html_path}: {raw[:4]!r}"
-    assert len(raw) == expected_wasm_bytes
+    assert raw[:4] == b"\x00asm" and len(raw) == expected_wasm_bytes
 
 print(
-    f"Pages validation OK: index.html + desk_scene.gltf (4 EXT_opentact_material) + {len(presets)} WASM previews verified "
-    f"({expected_wasm_bytes} B WASM, magic=b'\\x00asm')"
+    f"Pages validation OK: index.html + desk_scene.gltf + desk_interaction.tact (114 B) + "
+    f"4 BLE UUIDs + {len(presets)} WASM previews verified ({expected_wasm_bytes} B WASM, magic=b'\\x00asm')"
 )
 PY

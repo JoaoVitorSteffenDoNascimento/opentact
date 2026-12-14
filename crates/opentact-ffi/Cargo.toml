@@ -15,5 +15,5 @@ categories = ["api-bindings", "embedded", "multimedia", "hardware-support"]
 crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]
-opentact-core = { version = "0.7.0", path = "../opentact-core" }
-opentact-synth = { version = "0.7.0", path = "../opentact-synth" }
+opentact-core = { version = "0.8.0", path = "../opentact-core" }
+opentact-synth = { version = "0.8.0", path = "../opentact-synth" }

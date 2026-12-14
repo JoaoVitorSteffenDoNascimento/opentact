@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-14
+
+### Added
+- **Pre-v1.0 Hardening (`vectors/conformance_v0.8.json` & Deterministic Fuzzing):** Added official cross-language conformance test vectors covering `16 B` / `20 B` materials, `114 B` Timeline (`desk_interaction.tact`), `8 B` BLE GATT packets + RFC 1982 wrap-around, CRC-16 wire frames, negative error cases, and forward-compatible unknown TLV chunk skipping, alongside 25,000-iteration `opentact-core` and 5,000-iteration `opentact-ffi` deterministic zero-panic fuzz tests.
+- **Unity / C# P/Invoke Integration (`integrations/unity/`):** Added pure-C# blittable wrapper (`OpenTact.cs`, `byte`-only structs, 1:1 21-symbol parity with `include/opentact.h` and `opentact-ffi`), thread-safe `MonoBehaviour` reference (`OpenTactSurface.cs`), and automated anti-drift validation in `phase8.rs`.
+- **Playground Timeline & Hardware Bridges (`scripts/build_pages.sh`):** Added interactive `Timeline / Video-Sync Player` tab (`desk_interaction.tact` with VLQ event tracking and clean seek/scrubbing), **Web Bluetooth** ESP32 bridge (in-flight Promise lock + ~50 Hz throttle), and **Gamepad API** dual-rumble bridge.
+- **C/C++ SDK Release Packaging & Clean CI (`.github/workflows/release.yml`, `pages.yml`):** Added `build-c-sdk` matrix job producing `opentact-c-sdk-<tag>-<target>` archives (`include/opentact.h`, platform `cdylib`/`staticlib`, `pkg-config` `.pc`, `OpenTact.cs`), and restricted `pages.yml` triggers to `main` + `workflow_dispatch`.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added
@@ -68,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CLI & Calibrated Presets (`crates/opentact-cli` / `presets/`):** Added `compile`, `decode`, and `inspect` commands alongside 6 calibrated presets (`coarse_sandpaper`, `polished_aluminum`, `oak_wood`, `soft_rubber`, `mechanical_switch`, `denim_fabric`).
 - **Protocol Specification (RFC v0.1):** Initial byte-by-byte binary layout in `docs/SPEC.md`.
 
+[0.8.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.8.0
 [0.7.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.7.0
 [0.6.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.6.0
 [0.5.0]: https://github.com/JoaoVitorSteffenDoNascimento/opentact/releases/tag/v0.5.0
