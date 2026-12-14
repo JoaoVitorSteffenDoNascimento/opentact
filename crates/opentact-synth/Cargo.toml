@@ -1,0 +1,15 @@
+[package]
+name = "opentact-synth"
+description = "Zero-dependency, #![no_std], deterministic physical tactile synthesis DSP engine for OpenTact (.tact)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["haptics", "tactile", "dsp", "no-std", "audio"]
+categories = ["embedded", "multimedia::audio", "no-std", "simulation"]
+
+[dependencies]
+opentact-core = { path = "../opentact-core" }

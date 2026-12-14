@@ -1,0 +1,11 @@
+/target
+/dist
+**/*.rs.bk
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.tact
+examples/c_embedded/opentact_c_embedded
+.DS_Store

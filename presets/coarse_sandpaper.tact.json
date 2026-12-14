@@ -1,0 +1,15 @@
+{
+  "name": "Coarse Sandpaper (60-Grit)",
+  "description": "High-amplitude abrasive mineral grit with dense spatial ridges, strong lateral friction, and low thermal conductivity.",
+  "roughness": 0.92,
+  "grain_density": 0.80,
+  "friction": 0.85,
+  "stiffness": 0.88,
+  "damping": 0.55,
+  "transient_impact": 0.25,
+  "resonant_freq_hz": 218.0,
+  "thermal": {
+    "temperature_c": 22.0,
+    "conductivity": 0.15
+  }
+}

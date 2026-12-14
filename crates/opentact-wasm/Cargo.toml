@@ -1,0 +1,19 @@
+[package]
+name = "opentact-wasm"
+description = "Zero-dependency, #![no_std], zero-allocation WebAssembly synthesis runtime for OpenTact (.tact)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["haptics", "tactile", "wasm", "dsp", "no-std"]
+categories = ["wasm", "multimedia::audio", "no-std", "web-programming"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+opentact-core = { path = "../opentact-core" }
+opentact-synth = { path = "../opentact-synth" }

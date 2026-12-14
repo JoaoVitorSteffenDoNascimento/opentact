@@ -1,0 +1,33 @@
+name: Protocol / TLV Spec Proposal
+description: Propose a new TLV chunk, capability flag, or wire extension for OpenTact
+title: "[RFC]: "
+labels: ["area:spec", "enhancement"]
+body:
+  - type: input
+    id: chunk_id
+    attributes:
+      label: Proposed TLV Chunk ID or Capability Bit
+      placeholder: "e.g., Chunk 0x05 (ADHESION) + CAP_ADHESION (0x0010)"
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Physical Motivation & Use Cases
+      description: Explain what physical surface property or actuator capability this adds.
+    validations:
+      required: true
+  - type: textarea
+    id: wire_layout
+    attributes:
+      label: Byte-by-Byte Big-Endian Layout & `#![no_std]` Quantization Equations
+      description: Provide exact offsets, ranges, quantization/dequantization formulas, and error bounds.
+    validations:
+      required: true
+  - type: textarea
+    id: compat
+    attributes:
+      label: Forward & Backward Compatibility Impact
+      description: Confirm v0.1-v0.5 decoders safely skip the new chunk and single-material BLE MTU constraints are respected.
+    validations:
+      required: true

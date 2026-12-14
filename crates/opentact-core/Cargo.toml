@@ -1,0 +1,14 @@
+[package]
+name = "opentact-core"
+description = "Zero-dependency, #![no_std], zero-allocation binary codec for OpenTact (.tact) tactile materials"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["haptics", "tactile", "binary-protocol", "no-std", "ble"]
+categories = ["embedded", "encoding", "no-std", "hardware-support"]
+
+[dependencies]

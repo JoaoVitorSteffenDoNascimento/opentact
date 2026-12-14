@@ -1,0 +1,78 @@
+{
+  "name": "Desk Surface Interaction Scene",
+  "description": "4.0-second multi-material scene: touch and slide across finished oak wood, double-click a mechanical switch, tap and glide on polished aluminum, and rest on soft silicone rubber.",
+  "palette": [
+    {
+      "material_id": 0,
+      "name": "oak_wood",
+      "roughness": 0.34,
+      "grain_density": 0.48,
+      "friction": 0.45,
+      "stiffness": 0.76,
+      "damping": 0.42,
+      "transient_impact": 0.38,
+      "resonant_freq_hz": 165.0,
+      "thermal": {
+        "temperature_c": 23.0,
+        "conductivity": 0.22
+      }
+    },
+    {
+      "material_id": 1,
+      "name": "mechanical_switch",
+      "roughness": 0.10,
+      "grain_density": 0.05,
+      "friction": 0.20,
+      "stiffness": 0.90,
+      "damping": 0.25,
+      "transient_impact": 0.96,
+      "resonant_freq_hz": 285.0
+    },
+    {
+      "material_id": 2,
+      "name": "polished_aluminum",
+      "roughness": 0.04,
+      "grain_density": 0.08,
+      "friction": 0.18,
+      "stiffness": 0.98,
+      "damping": 0.12,
+      "transient_impact": 0.72,
+      "resonant_freq_hz": 340.0,
+      "thermal": {
+        "temperature_c": 19.5,
+        "conductivity": 0.95
+      }
+    },
+    {
+      "material_id": 3,
+      "name": "soft_rubber",
+      "roughness": 0.12,
+      "grain_density": 0.15,
+      "friction": 0.92,
+      "stiffness": 0.22,
+      "damping": 0.88,
+      "transient_impact": 0.0,
+      "resonant_freq_hz": 55.0,
+      "thermal": {
+        "temperature_c": 24.0,
+        "conductivity": 0.18
+      }
+    }
+  ],
+  "events": [
+    { "delta_ms": 0,   "type": "touch_start", "material_id": 0, "normal_force_n": 1.2 },
+    { "delta_ms": 150, "type": "slide",       "velocity_m_s": 0.16, "normal_force_n": 1.4 },
+    { "delta_ms": 550, "type": "slide",       "velocity_m_s": 0.24, "normal_force_n": 1.6 },
+    { "delta_ms": 400, "type": "touch_end" },
+    { "delta_ms": 200, "type": "impact",      "material_id": 1, "intensity": 0.95 },
+    { "delta_ms": 280, "type": "impact",      "material_id": 1, "intensity": 0.88 },
+    { "delta_ms": 320, "type": "impact",      "material_id": 2, "intensity": 0.80 },
+    { "delta_ms": 120, "type": "touch_start", "material_id": 2, "normal_force_n": 1.1 },
+    { "delta_ms": 120, "type": "slide",       "velocity_m_s": 0.30, "normal_force_n": 1.2 },
+    { "delta_ms": 580, "type": "touch_end" },
+    { "delta_ms": 180, "type": "touch_start", "material_id": 3, "normal_force_n": 2.0 },
+    { "delta_ms": 150, "type": "slide",       "velocity_m_s": 0.14, "normal_force_n": 2.2 },
+    { "delta_ms": 750, "type": "slide",       "velocity_m_s": 0.05, "normal_force_n": 1.8 },
+    { "delta_ms": 200, "type": "touch_end" }
+  ]
+}

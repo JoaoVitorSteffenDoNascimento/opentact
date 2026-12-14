@@ -1,0 +1,11 @@
+{
+  "name": "Tactile Mechanical Switch",
+  "description": "Crisp mechanical keyboard/detent click profile prioritizing sharp transient impact and high-Q snap with thermal payload omitted (16 B).",
+  "roughness": 0.10,
+  "grain_density": 0.05,
+  "friction": 0.20,
+  "stiffness": 0.90,
+  "damping": 0.25,
+  "transient_impact": 0.96,
+  "resonant_freq_hz": 285.0
+}

@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug in OpenTact codec, DSP synthesis, C99 FFI, WASM runtime, or CLI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Sector (`area:*`)
+      description: Select the subsystem where the issue occurs.
+      options:
+        - "area:core (crates/opentact-core)"
+        - "area:synth (crates/opentact-synth)"
+        - "area:ffi (crates/opentact-ffi & include/opentact.h)"
+        - "area:wasm (crates/opentact-wasm)"
+        - "area:cli (crates/opentact-cli)"
+        - "area:examples (examples/ & presets/)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the unexpected behavior or error.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction (command, `.tact` hex, or C/Rust snippet)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g., rustc 1.99.1, gcc 16.2, ESP32-S3, Linux x86_64"
+    validations:
+      required: false

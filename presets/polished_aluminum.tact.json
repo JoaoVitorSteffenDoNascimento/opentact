@@ -1,0 +1,15 @@
+{
+  "name": "Polished Aluminum",
+  "description": "Mirror-finished anodized aluminum with near-zero roughness, crisp rigid impact, high resonant frequency, and rapid thermal heat draw.",
+  "roughness": 0.04,
+  "grain_density": 0.08,
+  "friction": 0.18,
+  "stiffness": 0.98,
+  "damping": 0.12,
+  "transient_impact": 0.72,
+  "resonant_freq_hz": 340.0,
+  "thermal": {
+    "temperature_c": 19.5,
+    "conductivity": 0.95
+  }
+}

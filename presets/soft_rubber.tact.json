@@ -1,0 +1,15 @@
+{
+  "name": "Soft Silicone Rubber",
+  "description": "Compliant elastomer with high lateral grip, heavy vibrational damping, zero crisp transient snap, and insulating thermal behavior.",
+  "roughness": 0.12,
+  "grain_density": 0.15,
+  "friction": 0.92,
+  "stiffness": 0.22,
+  "damping": 0.88,
+  "transient_impact": 0.0,
+  "resonant_freq_hz": 55.0,
+  "thermal": {
+    "temperature_c": 24.0,
+    "conductivity": 0.18
+  }
+}

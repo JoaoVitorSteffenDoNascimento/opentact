@@ -1,0 +1,10 @@
+OpenTact software source code (`crates/`, `include/`, and `examples/`) is dual-licensed
+under either of:
+
+- Apache License, Version 2.0 (`LICENSE-APACHE`)
+- MIT License (`LICENSE-MIT`)
+
+at your option.
+
+The OpenTact Binary Protocol Specification (`docs/SPEC.md`) is licensed under
+Creative Commons Attribution 4.0 International (`docs/LICENSE-SPEC.md`).

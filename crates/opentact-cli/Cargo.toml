@@ -1,0 +1,22 @@
+[package]
+name = "opentact-cli"
+description = "Command-line compiler, decoder, inspector, and tactile exporter (WAV, AHAP, glTF, C99 header, HTML5/WASM) for OpenTact (.tact)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["haptics", "tactile", "cli", "gltf", "wav"]
+categories = ["command-line-utilities", "encoding", "multimedia::audio"]
+
+[[bin]]
+name = "opentact"
+path = "src/main.rs"
+
+[dependencies]
+opentact-core = { path = "../opentact-core" }
+opentact-synth = { path = "../opentact-synth" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

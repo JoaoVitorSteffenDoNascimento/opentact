@@ -1,0 +1,19 @@
+[package]
+name = "opentact-ffi"
+description = "Thin zero-malloc C99 ABI (staticlib/cdylib) for OpenTact codec, tactile DSP synth, Timeline player, and CRC-16 framing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["haptics", "tactile", "ffi", "c-api", "embedded"]
+categories = ["api-bindings", "embedded", "multimedia", "hardware-support"]
+
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+opentact-core = { path = "../opentact-core" }
+opentact-synth = { path = "../opentact-synth" }

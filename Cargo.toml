@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/opentact-core",
+    "crates/opentact-ffi",
+    "crates/opentact-synth",
+    "crates/opentact-wasm",
+    "crates/opentact-cli",
+]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.81"
+readme = "README.md"
+repository = "https://github.com/JoaoVitorSteffenDoNascimento/opentact"
+homepage = "https://github.com/JoaoVitorSteffenDoNascimento/opentact"

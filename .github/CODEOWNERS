@@ -1,0 +1,28 @@
+# OpenTact Modular Sector Ownership (Linux-style Subsystem Maintainers)
+
+# Default workspace governance & CI
+*                           @JoaoVitorSteffenDoNascimento
+
+# Protocol RFC & Specification (CC-BY-4.0)
+/docs/SPEC.md               @JoaoVitorSteffenDoNascimento
+/docs/LICENSE-SPEC.md       @JoaoVitorSteffenDoNascimento
+
+# Sector: Core Binary Codec & Wire Framing (#![no_std], 0 deps)
+/crates/opentact-core/      @JoaoVitorSteffenDoNascimento
+
+# Sector: Deterministic Physical Synthesis DSP (#![no_std], 0 external deps)
+/crates/opentact-synth/     @JoaoVitorSteffenDoNascimento
+
+# Sector: C99 ABI & Embedded Firmware Headers
+/crates/opentact-ffi/       @JoaoVitorSteffenDoNascimento
+/include/                   @JoaoVitorSteffenDoNascimento
+
+# Sector: Zero-Alloc WebAssembly Runtime
+/crates/opentact-wasm/      @JoaoVitorSteffenDoNascimento
+
+# Sector: CLI Tooling & Asset Exporters
+/crates/opentact-cli/       @JoaoVitorSteffenDoNascimento
+
+# Sector: Calibrated Presets & Reference Examples
+/presets/                   @JoaoVitorSteffenDoNascimento
+/examples/                  @JoaoVitorSteffenDoNascimento
